@@ -7709,3 +7709,112 @@ html.tn-anim .tn26-bar.tn-reveal.tn-from-right { transform: translateX(60px); }
 #page-loader .tn-loader-cross { display: none; }
 @media (prefers-reduced-motion: reduce) { .tn26 *, .tn26-bar i { animation: none !important; opacity: 1 !important; transform: none !important; } }
 .tn26 .tn26-cta, .tn26 a.cta-button.tn26-cta { opacity: 1 !important; }
+
+/* ===== THIRSTYNALIA 2026 — layered poster, asset-by-asset motion ===== */
+.tn26-stage { position: relative; width: 100%; overflow: hidden; }
+.tn26-plate { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.tn26-layer { position: absolute; display: block; user-select: none; -webkit-user-drag: none; will-change: transform; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tn26-L-starsrow, .tn26-L-web, .tn26-L-awg { cursor: default; }
+
+/* Entrance keyframes */
+@keyframes tnPlateIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes tnTitleIn { 0% { opacity: 0; transform: scale(1.35) rotate(-2deg); filter: blur(8px); } 60% { opacity: 1; transform: scale(0.97) rotate(0.4deg); filter: blur(0); } 80% { transform: scale(1.015); } 100% { opacity: 1; transform: none; } }
+@keyframes tnTicketIn { 0% { opacity: 0; transform: translateY(-70%) rotate(-8deg); } 55% { opacity: 1; transform: translateY(6%) rotate(2deg); } 75% { transform: translateY(-3%) rotate(-1deg); } 100% { opacity: 1; transform: none; } }
+@keyframes tnTigerL { 0% { opacity: 0; transform: translate(-14%, 6%) rotate(-9deg) scale(1.18); filter: blur(6px); } 55% { opacity: 1; transform: translate(2%, -7%) rotate(2deg) scale(1.04); filter: blur(0); } 78% { transform: translateY(1.5%) scale(.99, 1.01); } 100% { opacity: 1; transform: none; } }
+@keyframes tnTigerR { 0% { opacity: 0; transform: translate(14%, 6%) rotate(9deg) scale(1.18); filter: blur(6px); } 55% { opacity: 1; transform: translate(-2%, -7%) rotate(-2deg) scale(1.04); filter: blur(0); } 78% { transform: translateY(1.5%) scale(.99, 1.01); } 100% { opacity: 1; transform: none; } }
+@keyframes tnStarIn { 0% { opacity: 0; transform: scale(0) rotate(-220deg); } 70% { opacity: 1; transform: scale(1.25) rotate(15deg); } 100% { opacity: 1; transform: none; } }
+@keyframes tnWipe { from { opacity: 1; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes tnDropIn { 0% { opacity: 0; transform: translateY(-40%); } 70% { opacity: 1; transform: translateY(5%); } 100% { opacity: 1; transform: none; } }
+@keyframes tnRiseIn { from { opacity: 0; transform: translateY(40%); } to { opacity: 1; transform: none; } }
+@keyframes tnPop { 0% { opacity: 0; transform: scale(0) rotate(-45deg); } 70% { opacity: 1; transform: scale(1.2); } 100% { opacity: 1; transform: none; } }
+@keyframes tnStampIn { 0% { opacity: 0; transform: scale(2.2) rotate(-16deg); } 65% { opacity: 1; transform: scale(.93) rotate(1deg); } 100% { opacity: 1; transform: none; } }
+@keyframes tnFlipIn { 0% { opacity: 0; transform: perspective(600px) rotateY(-180deg) scale(.6); } 100% { opacity: 1; transform: none; } }
+
+/* Idle loops */
+@keyframes tnBreathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.03); } }
+@keyframes tnFloatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.2%); } }
+@keyframes tnSpinSlow { to { transform: rotate(360deg); } }
+@keyframes tnTwinkle { 0%,100% { transform: scale(1) rotate(0); filter: brightness(1); } 50% { transform: scale(1.14) rotate(8deg); } }
+@keyframes tnSway { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-4deg); } }
+@keyframes tnJolt { 0%,88%,100% { transform: rotate(0); } 91% { transform: rotate(-4deg) scale(1.04); } 94% { transform: rotate(3deg); } 97% { transform: rotate(-1deg); } }
+/* Tap / hover reactions */
+@keyframes tnRoar { 0%,100% { transform: none; } 20% { transform: rotate(-4deg) scale(1.06); } 40% { transform: rotate(3deg) scale(1.06); } 60% { transform: rotate(-2deg) scale(1.04); } 80% { transform: rotate(1deg); } }
+@keyframes tnBoing { 0%,100% { transform: none; } 30% { transform: scale(1.12, .9) translateY(4%); } 55% { transform: scale(.95, 1.08) translateY(-6%); } 75% { transform: scale(1.03, .98); } }
+@keyframes tnSpinOnce { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+.tn26-L-tigerL, .tn26-L-tigerR { transform-origin: 50% 95%; }
+.tn26-L-title { transform-origin: 50% 50%; }
+
+/* Top stage plays once the loader lifts */
+html.tn-anim .tn26-stage-top > * { opacity: 0; }
+html.tn-anim body.tn-ready .tn26-stage-top .tn26-plate { animation: tnPlateIn .55s cubic-bezier(.2,.8,.3,1) both; }
+html.tn-anim body.tn-ready .tn26-L-title { animation: tnTitleIn .75s .15s cubic-bezier(.2,.8,.3,1) both; }
+html.tn-anim body.tn-ready .tn26-L-ticket { animation: tnTicketIn .9s .45s cubic-bezier(.2,.8,.3,1) both, tnFloatY 4.5s 2.2s ease-in-out infinite; }
+html.tn-anim body.tn-ready .tn26-L-tigerL { animation: tnTigerL .8s .5s cubic-bezier(.2,.9,.3,1.1) both, tnBreathe 3.6s 2.2s ease-in-out infinite; }
+html.tn-anim body.tn-ready .tn26-L-tigerR { animation: tnTigerR .8s .6s cubic-bezier(.2,.9,.3,1.1) both, tnBreathe 3.6s 2.5s ease-in-out infinite; }
+html.tn-anim body.tn-ready .tn26-L-starL { animation: tnStarIn .7s .85s cubic-bezier(.2,.9,.3,1.2) both, tnSpinSlow 14s 2.4s linear infinite; }
+html.tn-anim body.tn-ready .tn26-L-starR { animation: tnStarIn .7s .95s cubic-bezier(.2,.9,.3,1.2) both, tnSpinSlow 14s 2.4s linear infinite reverse; }
+html.tn-anim body.tn-ready .tn26-L-starsrow { animation: tnWipe .8s 1s cubic-bezier(.6,0,.2,1) both; }
+
+/* Mid stage plays on scroll */
+html.tn-anim .tn26-stage-mid .tn26-layer { opacity: 0; }
+html.tn-anim .tn26-stage-mid.is-live .tn26-L-awg { animation: tnDropIn .6s .05s cubic-bezier(.2,.8,.3,1) both; }
+html.tn-anim .tn26-stage-mid.is-live .tn26-L-sparkL { animation: tnPop .6s .2s cubic-bezier(.2,.9,.3,1.3) both, tnTwinkle 2.6s 1s ease-in-out infinite; }
+html.tn-anim .tn26-stage-mid.is-live .tn26-L-sparkR { animation: tnPop .6s .3s cubic-bezier(.2,.9,.3,1.3) both, tnTwinkle 2.6s 1.4s ease-in-out infinite; }
+html.tn-anim .tn26-stage-mid.is-live .tn26-L-date { animation: tnStampIn .6s .45s cubic-bezier(.2,.9,.3,1.25) both, tnJolt 6s 2s ease-in-out infinite; }
+html.tn-anim .tn26-stage-mid.is-live .tn26-L-club { animation: tnDropIn .7s .6s cubic-bezier(.2,.8,.3,1) both; }
+html.tn-anim .tn26-stage-mid.is-live .tn26-L-badge { animation: tnFlipIn .8s .75s cubic-bezier(.2,.8,.3,1) both, tnSway 4s 2s ease-in-out infinite; transform-origin: 50% 10%; }
+html.tn-anim .tn26-stage-mid.is-live .tn26-L-web { animation: tnRiseIn .55s .95s ease-out both; }
+
+/* Hover (desktop) + tap (phones) reactions per asset */
+@media (hover: hover) {
+  .tn26-L-tigerL:hover, .tn26-L-tigerR:hover { animation: tnRoar .6s ease-in-out !important; opacity: 1 !important; }
+  .tn26-L-ticket:hover { animation: tnBoing .6s ease-in-out !important; opacity: 1 !important; }
+  .tn26-L-title:hover { animation: tnBoing .7s ease-in-out !important; opacity: 1 !important; }
+  .tn26-L-starL:hover, .tn26-L-starR:hover, .tn26-L-badge:hover { animation: tnSpinOnce .7s ease-in-out !important; opacity: 1 !important; }
+  .tn26-L-club:hover, .tn26-L-date:hover { animation: tnBoing .6s ease-in-out !important; opacity: 1 !important; }
+  .tn26-L-sparkL:hover, .tn26-L-sparkR:hover { animation: tnSpinOnce .6s ease-in-out !important; opacity: 1 !important; }
+}
+.tn26-layer.tn-tap { opacity: 1 !important; animation: tnBoing .6s ease-in-out !important; }
+.tn26-L-tigerL.tn-tap, .tn26-L-tigerR.tn-tap { animation: tnRoar .6s ease-in-out !important; }
+.tn26-L-starL.tn-tap, .tn26-L-starR.tn-tap, .tn26-L-badge.tn-tap, .tn26-L-sparkL.tn-tap, .tn26-L-sparkR.tn-tap { animation: tnSpinOnce .7s ease-in-out !important; }
+
+/* Desktop artist hover: lift + glow + spark */
+@media (hover: hover) and (min-width: 641px) {
+  .tn26-bar b { position: relative; cursor: pointer; transition: transform .18s cubic-bezier(.2,.9,.3,1.4), color .18s ease, text-shadow .18s ease; }
+  .tn26-bar b:hover { transform: translateY(-3px) scale(1.07) rotate(-1.5deg); color: #fff; text-shadow: 0 0 12px rgba(246,194,27,.65), 2px 2px 0 #d80911; }
+  .tn26-bar:hover i { color: var(--tn26-yellow); }
+}
+.tn26-bar b.tn-tap { animation: tnBoing .5s ease-in-out; }
+
+/* ===== Phones: every artist is its own card ===== */
+@keyframes tnCardIn { 0% { opacity: 0; transform: translateY(18px) rotateX(-55deg) scale(.92); } 100% { opacity: 1; transform: none; } }
+@keyframes tnCardTap { 0%,100% { transform: none; } 35% { transform: scale(.94) rotate(-2deg); } 70% { transform: scale(1.05) rotate(1deg); } }
+@media (max-width: 640px) {
+  .tn26-framed#lineup { padding: 14px 0 10px; perspective: 800px; }
+  .tn26-bar, .tn26-bar-1, .tn26-bar-2, .tn26-bar-3, .tn26-bar-4, .tn26-bar-5 {
+    background: transparent !important; width: auto !important; margin: 0 9% 10px !important; padding: 0 !important; min-height: 0 !important;
+    display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; font-size: 15px !important; white-space: normal;
+  }
+  html.tn-anim .tn26-bar.tn-reveal { opacity: 1 !important; transform: none !important; }
+  .tn26-bar i { display: none !important; }
+  .tn26-bar b {
+    position: relative; display: flex; align-items: center; justify-content: center; text-align: center;
+    min-height: 54px; padding: 10px 8px 10px 22px; box-sizing: border-box; border-radius: 4px;
+    background: var(--tn26-ink); color: var(--tn26-gold); border: 2px solid var(--tn26-ink);
+    box-shadow: 3px 3px 0 var(--tn26-red); letter-spacing: .02em; line-height: 1.1; word-break: break-word;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .tn26-bar b.c { color: var(--tn26-cream); }
+  .tn26-bar b::before { content: '★'; position: absolute; left: 7px; top: 50%; transform: translateY(-50%); color: #e03028; font-size: .7em; }
+  .tn26-bar b:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--tn26-red); }
+  .tn26-bar-1 b { font-size: 19px; min-height: 66px; box-shadow: 4px 4px 0 var(--tn26-red); border-color: var(--tn26-yellow); }
+  .tn26-bar-2 b { font-size: 17px; min-height: 60px; }
+  .tn26-bar-5 b { font-size: 13.5px; min-height: 48px; }
+  /* odd count rows: last card spans full width */
+  .tn26-bar-3 b:last-of-type { grid-column: 1 / -1; }
+  html.tn-anim .tn26-bar b { opacity: 0; }
+  html.tn-anim .tn26-bar b.is-live { animation: tnCardIn .55s calc(var(--i, 0) * 60ms) cubic-bezier(.2,.8,.3,1) both; }
+  html.tn-anim .tn26-bar b.is-live.tn-tap { animation: tnCardTap .45s ease-in-out both; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .tn26-layer, .tn26-plate, .tn26-bar b { animation: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important; } }

@@ -5376,3 +5376,46 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 });
 
+
+// ==========================================
+// THIRSTYNALIA 2026 — haptics + interactive poster layers
+// ==========================================
+(() => {
+  const canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const haptic = (pattern) => { if (!canVibrate) return; try { navigator.vibrate(pattern); } catch (e) {} };
+  window.tnHaptic = haptic;
+
+  // Feedback on every tap: buttons/links get a light tick, artists and poster pieces a double pulse
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('.tn26-bar b, .tn26-layer, a, button, [role="button"], input[type="submit"]');
+    if (!el) return;
+    if (el.matches('.tn26-bar b')) haptic([12, 40, 18]);
+    else if (el.matches('.tn26-layer')) haptic(22);
+    else haptic(10);
+    if (el.matches('.tn26-bar b, .tn26-layer')) {
+      el.classList.remove('tn-tap'); void el.offsetWidth; el.classList.add('tn-tap');
+      setTimeout(() => el.classList.remove('tn-tap'), 700);
+    }
+  }, { passive: true });
+
+  // Success / error / warning patterns for every notification (RSVP, passport, etc.)
+  const wrap = (name, pickPattern) => {
+    const orig = window[name];
+    if (typeof orig !== 'function') return;
+    window[name] = function (...args) { haptic(pickPattern(...args)); return orig.apply(this, args); };
+  };
+  wrap('showCustomNotify', (t, m, type = 'success') => type === 'success' ? [30, 60, 30, 60, 90] : type === 'error' ? [90, 50, 90] : [45, 40, 45]);
+  wrap('showPassportDownloadModal', () => [20, 40, 20, 40, 70]);
+
+  // Mid-poster pieces assemble when they scroll into view; artist cards stagger in on phones
+  const live = (el) => el.classList.add('is-live');
+  const mid = document.querySelector('.tn26-stage-mid');
+  const names = document.querySelectorAll('.tn26-bar b');
+  if (reduce || !('IntersectionObserver' in window)) { if (mid) live(mid); names.forEach(live); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => { if (en.isIntersecting) { live(en.target); io.unobserve(en.target); } });
+  }, { threshold: 0.2, rootMargin: '0px 0px -30px 0px' });
+  if (mid) io.observe(mid);
+  names.forEach((n) => io.observe(n));
+})();
