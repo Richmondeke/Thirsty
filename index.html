@@ -9,7 +9,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="images/favicon.png">
-  <link rel="stylesheet" href="style.css?v=20261130_tn26layers">
+  <link rel="stylesheet" href="style.css?v=20261130_tn26brand">
   <script>
     // Force unregister any legacy service workers and clear cache storage on old devices
     if ('serviceWorker' in navigator) {
@@ -38,16 +38,17 @@
 </head>
 <body>
 
-  <!-- Page Loader (Heartbeat Logo) -->
-  <div id="page-loader">
-    <div class="loader-content">
-      <img src="images/thirsty-999-cross.jpg" alt="" class="loader-logo tn-loader-cross">
-      <div class="loader-text">THIRSTYNALIA</div>
-      <div class="tn-loader-sub">LAGOS 2026 · 9TH ANNIVERSARY</div>
-      <div class="loader-spinner-track">
-        <div class="loader-spinner-bar"></div>
-      </div>
+  <!-- Page Loader — THIRSTYNALIA Lagos 2026 lockup (title, tigers, 9th ticket) -->
+  <div id="page-loader" role="status" aria-label="Loading THIRSTYNALIA Lagos 2026">
+    <div class="tn-loader-frame"></div>
+    <div class="tn-loader-stage" style="aspect-ratio:1150/590">
+      <img src="images/tn26/title.webp" alt="" class="tn-ld tn-ld-title" style="left:0.00%;top:51.69%;width:98.43%;height:48.31%">
+      <img src="images/tn26/ticket.webp" alt="" class="tn-ld tn-ld-ticket" style="left:36.96%;top:0.00%;width:25.65%;height:59.32%">
+      <img src="images/tn26/tigerL.webp" alt="" class="tn-ld tn-ld-tigerL" style="left:1.74%;top:14.41%;width:31.74%;height:46.61%">
+      <img src="images/tn26/tigerR.webp" alt="" class="tn-ld tn-ld-tigerR" style="left:66.52%;top:14.41%;width:31.74%;height:46.61%">
     </div>
+    <div class="tn-loader-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+    <div class="tn-loader-caption">9TH ANNIVERSARY · WED 23 DEC · LEKKI</div>
   </div>
 
   <!-- Dynamic Cursor Glow Background -->
@@ -1680,13 +1681,32 @@
   </div> <!-- Close #user-dashboard-card -->
 
   <!-- Footer -->
-  <footer>
-    <div class="footer-content">
-      <p>&copy; 2026 THIRSTYNALIA. ALL RIGHTS RESERVED.</p>
-      <div class="socials">
-        <a href="https://www.instagram.com/thirstynalia" target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
-        <a href="https://www.instagram.com/thirstynalia" target="_blank" rel="noopener noreferrer">X</a>
+  <footer class="tn26-footer">
+    <div class="tn26-footer-poster">
+      <div class="tn26-stage tn26-stage-mid tn26-stage-footer" style="aspect-ratio:1428/404">
+          <img src="images/tn26/plate-mid.jpg" alt="" aria-hidden="true" class="tn26-plate" draggable="false">
+          <img src="images/tn26/sparkL.webp" alt="" aria-hidden="true" class="tn26-layer tn26-L-sparkL" style="left:19.468%;top:1.98%;width:12.885%;height:42.079%" draggable="false">
+          <img src="images/tn26/sparkR.webp" alt="" aria-hidden="true" class="tn26-layer tn26-L-sparkR" style="left:63.866%;top:1.98%;width:12.815%;height:42.079%" draggable="false">
+          <img src="images/tn26/awg.webp" alt="ANTIWORLDGANGSTERS" class="tn26-layer tn26-L-awg" style="left:31.863%;top:1.98%;width:32.213%;height:22.772%" draggable="false">
+          <img src="images/tn26/club.webp" alt="Thirsty Club" class="tn26-layer tn26-L-club" style="left:41.317%;top:29.703%;width:22.409%;height:50.99%" draggable="false">
+          <img src="images/tn26/badge.webp" alt="999" class="tn26-layer tn26-L-badge" style="left:79.482%;top:46.04%;width:11.415%;height:52.97%" draggable="false">
+          <img src="images/tn26/web.webp" alt="www.thirstynalia.com" class="tn26-layer tn26-L-web" style="left:34.454%;top:83.168%;width:31.373%;height:17.327%" draggable="false">
+          <img src="images/tn26/date.webp" alt="Wednesday 23 December" class="tn26-layer tn26-L-date" style="left:11.064%;top:43.564%;width:19.188%;height:48.515%" draggable="false">
+        </div>
+    </div>
+    <div class="tn26-footer-bar">
+      <div class="tn26-socials">
+        <a href="https://www.instagram.com/thirstynalia" target="_blank" rel="noopener noreferrer" class="tn26-social" aria-label="THIRSTYNALIA on Instagram">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.4" cy="6.6" r="1.4" fill="currentColor"/></svg>
+          <span>INSTAGRAM</span>
+        </a>
+        <a href="https://x.com/thirstynalia" target="_blank" rel="noopener noreferrer" class="tn26-social" aria-label="THIRSTYNALIA on X">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.9L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z" fill="currentColor"/></svg>
+          <span>X</span>
+        </a>
       </div>
+      <p class="tn26-copy"><i>★</i> THIRSTYNALIA LAGOS 2026 · LA MADISSON EVENT CENTER, LEKKI <i>★</i></p>
+      <p class="tn26-copy tn26-copy-sm">&copy; 2026 THIRSTYNALIA · THIRSTY CLUB 999</p>
     </div>
   </footer>
 
@@ -1977,7 +1997,7 @@
     </div>
   </div>
 
-  <script src="main.js?v=20261130_tn26layers"></script>
+  <script src="main.js?v=20261130_tn26brand"></script>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <script>AOS.init({ duration: 1000, once: true });</script>
 </body>

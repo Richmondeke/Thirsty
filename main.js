@@ -5216,9 +5216,9 @@ document.addEventListener('DOMContentLoaded', () => {
       loader?.classList.add('loaded');
       document.body.classList.add('tn-ready');
     };
-    setTimeout(start, 1100);          // normal path: brief brand moment
-    window.addEventListener('load', () => setTimeout(start, 300));
-    setTimeout(start, 3000);          // never hold the page longer than 3s
+    setTimeout(start, 2000);          // normal path: let the lockup play
+    window.addEventListener('load', () => setTimeout(start, 1700));
+    setTimeout(start, 3500);          // never hold the page longer than 3.5s
   })();
 
   // Scroll reveals for lineup, partners and passport
@@ -5410,12 +5410,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Mid-poster pieces assemble when they scroll into view; artist cards stagger in on phones
   const live = (el) => el.classList.add('is-live');
-  const mid = document.querySelector('.tn26-stage-mid');
+  const mids = document.querySelectorAll('.tn26-stage-mid');
   const names = document.querySelectorAll('.tn26-bar b');
-  if (reduce || !('IntersectionObserver' in window)) { if (mid) live(mid); names.forEach(live); return; }
+  if (reduce || !('IntersectionObserver' in window)) { mids.forEach(live); names.forEach(live); return; }
   const io = new IntersectionObserver((entries) => {
     entries.forEach((en) => { if (en.isIntersecting) { live(en.target); io.unobserve(en.target); } });
   }, { threshold: 0.2, rootMargin: '0px 0px -30px 0px' });
-  if (mid) io.observe(mid);
+  mids.forEach((m) => io.observe(m));
   names.forEach((n) => io.observe(n));
 })();
