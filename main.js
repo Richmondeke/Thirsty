@@ -1,19 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
   
-  // Force update all ticket links/buttons to GET TICKETS on DOM load
-  try {
-    const ticketCtaElements = document.querySelectorAll('a[href*="jtr.rsvp"], .cta-button:not(#btn-toggle-passport)');
-    ticketCtaElements.forEach(el => {
-      if (el.tagName === 'A' || el.classList.contains('cta-button')) {
-        if (!el.id || el.id !== 'btn-toggle-passport') {
-          el.textContent = 'GET TICKETS';
-        }
-      }
-    });
-  } catch (e) {
-    console.warn('CTA text enforcer error:', e);
-  }
-
   // Auto-redirect if already logged in when visiting login.html
   if (window.location.pathname.endsWith('login.html') && localStorage.getItem('thirsty_logged_in') === 'true') {
     window.location.href = 'index.html';
@@ -26,12 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnTogglePassport && passportSection) {
     btnTogglePassport.addEventListener('click', (e) => {
       e.preventDefault();
-      if (passportSection.style.display === 'none' || !passportSection.style.display) {
-        passportSection.style.display = 'block';
-        passportSection.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        passportSection.style.display = 'none';
-      }
+      passportSection.scrollIntoView({ behavior: 'smooth' });
     });
   }
 
@@ -85,6 +66,124 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentSession = null;
   let currentUserProfile = null;
   let currentUserTicket = null;
+
+  // ==========================================
+  // THIRSTYNALIA 2027 — RSVP window, then paid tickets
+  // ==========================================
+  // Free RSVP runs until RSVP_CLOSES_AT; after that every access CTA becomes
+  // a paid ticket button pointing at PAYMENT_URL. Edit these two values only.
+  const RSVP_CLOSES_AT = new Date('2026-12-01T23:59:59+01:00'); // WAT
+  const PAYMENT_URL = ''; // e.g. 'https://paystack.shop/pay/thirstynalia2027' — empty = "tickets dropping soon"
+
+  const isRsvpOpen = () => Date.now() < RSVP_CLOSES_AT.getTime();
+  const rsvpModal = document.getElementById('rsvp-modal');
+  const rsvpForm = document.getElementById('rsvp-form');
+  const rsvpError = document.getElementById('rsvp-error');
+  const rsvpSubmitBtn = document.getElementById('rsvp-submit-btn');
+  const heroPrimaryCta = document.getElementById('hero-primary-cta');
+
+  const openRsvpModal = () => {
+    if (!rsvpModal) return;
+    if (rsvpError) rsvpError.textContent = '';
+    if (typeof rsvpModal.showModal === 'function') rsvpModal.showModal();
+    else rsvpModal.setAttribute('open', '');
+  };
+  const closeRsvpModal = () => {
+    if (!rsvpModal) return;
+    if (typeof rsvpModal.close === 'function') rsvpModal.close();
+    else rsvpModal.removeAttribute('open');
+  };
+
+  window.openThirstynaliaAccess = () => {
+    if (isRsvpOpen()) return openRsvpModal();
+    if (PAYMENT_URL) return window.open(PAYMENT_URL, '_blank', 'noopener');
+    if (window.showCustomNotify) showCustomNotify('RSVP CLOSED', 'Free RSVP for THIRSTYNALIA 2027 has closed. Tickets are dropping soon — stay tuned.', 'warning');
+  };
+
+  const applyAccessMode = () => {
+    if (!heroPrimaryCta) return;
+    if (isRsvpOpen()) {
+      heroPrimaryCta.textContent = 'RSVP NOW';
+      heroPrimaryCta.setAttribute('href', '#rsvp');
+      heroPrimaryCta.removeAttribute('target');
+    } else if (PAYMENT_URL) {
+      heroPrimaryCta.textContent = 'GET TICKETS';
+      heroPrimaryCta.setAttribute('href', PAYMENT_URL);
+      heroPrimaryCta.setAttribute('target', '_blank');
+      heroPrimaryCta.setAttribute('rel', 'noopener noreferrer');
+    } else {
+      heroPrimaryCta.textContent = 'TICKETS DROPPING SOON';
+      heroPrimaryCta.setAttribute('href', '#rsvp');
+      heroPrimaryCta.removeAttribute('target');
+    }
+    const sub = Array.from(document.querySelectorAll('.hero-subtitle')).find(el => /GAIN ACCESS/.test(el.textContent));
+    if (sub) sub.textContent = isRsvpOpen() ? 'RSVP TO GAIN ACCESS' : 'GET TICKETS TO GAIN ACCESS';
+  };
+  applyAccessMode();
+  // Flip automatically for visitors who keep the page open past the cutoff
+  const msToClose = RSVP_CLOSES_AT.getTime() - Date.now();
+  if (msToClose > 0 && msToClose < 2147483647) setTimeout(applyAccessMode, msToClose + 1000);
+
+  if (heroPrimaryCta) {
+    heroPrimaryCta.addEventListener('click', (e) => {
+      if (!isRsvpOpen() && PAYMENT_URL) return; // let the link open checkout
+      e.preventDefault();
+      window.openThirstynaliaAccess();
+    });
+  }
+  if (window.location.hash === '#rsvp') setTimeout(() => window.openThirstynaliaAccess(), 300);
+
+  const rsvpCloseBtn = document.getElementById('rsvp-close-btn');
+  if (rsvpCloseBtn) rsvpCloseBtn.addEventListener('click', closeRsvpModal);
+  if (rsvpModal) rsvpModal.addEventListener('click', (e) => { if (e.target === rsvpModal) closeRsvpModal(); });
+
+  if (rsvpForm) {
+    rsvpForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isRsvpOpen()) { closeRsvpModal(); return window.openThirstynaliaAccess(); }
+      const val = (id) => (document.getElementById(id)?.value || '').trim();
+      const payload = {
+        full_name: val('rsvp-name'),
+        email: val('rsvp-email').toLowerCase(),
+        phone: val('rsvp-phone'),
+        instagram: val('rsvp-instagram').replace(/^@/, '') || null,
+        city: val('rsvp-city').toUpperCase() || null,
+        event: 'THIRSTYNALIA 2027',
+        source: 'website'
+      };
+      if (!payload.full_name || !payload.phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+        rsvpError.textContent = 'Please enter your name, a valid email and a phone number.';
+        return;
+      }
+      rsvpError.textContent = '';
+      rsvpSubmitBtn.disabled = true;
+      rsvpSubmitBtn.textContent = 'SUBMITTING...';
+      try {
+        // No .select() — anon visitors can insert but not read the table
+        const { error } = await supabase.from('rsvps').insert(payload);
+        if (error && error.code === '23505') {
+          closeRsvpModal();
+          showCustomNotify("YOU'RE ALREADY IN", `${payload.email} is already on the THIRSTYNALIA 2027 RSVP list.`, 'success');
+        } else if (error) {
+          throw error;
+        } else {
+          rsvpForm.reset();
+          closeRsvpModal();
+          const pn = document.getElementById('passport-input-name');
+          if (pn && !pn.value) { pn.value = payload.full_name.slice(0, 30); pn.dispatchEvent(new Event('input', { bubbles: true })); }
+          const pp = document.getElementById('passport-input-pob');
+          if (pp && !pp.value && payload.city) { pp.value = payload.city.slice(0, 20); pp.dispatchEvent(new Event('input', { bubbles: true })); }
+          showCustomNotify('RSVP CONFIRMED', `You're on the list for THIRSTYNALIA 2027, ${payload.full_name.split(' ')[0]}! Watch your email and WhatsApp for details. Next: create your Thirsty Passport below.`, 'success');
+        }
+      } catch (err) {
+        console.error('RSVP insert failed:', err);
+        rsvpError.textContent = 'Could not save your RSVP right now. Please try again in a moment.';
+      } finally {
+        rsvpSubmitBtn.disabled = false;
+        rsvpSubmitBtn.textContent = 'CONFIRM RSVP';
+      }
+    });
+  }
 
   // DOM elements to toggle based on auth
   const rsvpPromoCard = document.getElementById('rsvp-promo-card');
@@ -2692,17 +2791,17 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'center';
     ctx.font = '900 28px "Kyrilla", sans-serif';
-    ctx.fillText("THIRSTYCLUB999", 0, -8);
+    ctx.fillText("THIRSTYNALIA", 0, -8);
     ctx.font = '700 13px "Kyrilla", sans-serif';
-    ctx.fillText("PASSPORT", 0, 18);
+    ctx.fillText("PASSPORT · LAGOS 2027", 0, 18);
     ctx.restore();
 
     // The 3 logos as an authentic passport security watermark on the top half
     const drawWatermarkLogos = () => {
       const l1 = new Image(); const l2 = new Image(); const l3 = new Image();
       l1.src = 'images/ThirstyLOGO_2026.png';
-      l2.src = 'images/333 NEW LOGO V2 CHROME.png';
-      l3.src = 'images/UNRLSDFILES LOGO.png';
+      l2.src = 'images/ThirstyLOGO_2026.png';
+      l3.src = 'images/ThirstyLOGO_2026.png';
       
       const drawNow = () => {
         ctx.save();
@@ -2735,9 +2834,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'left';
     ctx.font = '900 22px "Kyrilla", sans-serif';
-    ctx.fillText("THIRSTYCLUB999", 45, 452);
+    ctx.fillText("THIRSTYNALIA", 45, 452);
     ctx.font = '700 11px "Kyrilla", sans-serif';
-    ctx.fillText("PASSPORT", 45 + 5, 470);
+    ctx.fillText("PASSPORT · 23 DEC · LEKKI", 45 + 5, 470);
     
     // Top right logo icon (strictly black & white)
     const trLogo = new Image();
@@ -3096,17 +3195,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const downloadBtns = document.querySelectorAll('#download-passport-btn');
   downloadBtns.forEach(btn => {
     btn.addEventListener('click', async () => {
-      // Temporarily pause signups/RSVPs until August 16, 2026
+      // THIRSTYNALIA 2027: the passport is a downloadable keepsake.
+      // Registration happens through the RSVP form (public.rsvps), so no account is created here.
+      {
+        drawPassportOnCanvas('passport-canvas');
+        const pCanvas = document.getElementById('passport-canvas');
+        const pName = (document.getElementById('passport-input-name')?.value || '').trim();
+        if (!pName) {
+          showCustomNotify('NAME REQUIRED', 'Add your full name to generate your Thirsty Passport.', 'error');
+          return;
+        }
+        const slug = pName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'member';
+        setTimeout(() => {
+          drawPassportOnCanvas('passport-canvas'); // second pass once logos have loaded
+          showPassportDownloadModal('PASSPORT READY', `Your THIRSTYNALIA 2027 passport is ready, ${pName.split(' ')[0]}. Download it and tag @wearthirsty.`, pCanvas.toDataURL('image/png'), `thirstynalia-2027-passport-${slug}.png`);
+        }, 400);
+        return;
+      }
       const now = new Date();
       const signupReopenDate = new Date('2026-08-16T00:00:00Z');
       if (now < signupReopenDate) {
         showCustomNotify(
           "RSVPS PAUSED",
-          "Passport creation & RSVPs are currently closed until August 16. Redirecting to Get Tickets...",
+          "Passport creation is currently closed. Opening THIRSTYNALIA 2027 access...",
           "warning"
         );
         setTimeout(() => {
-          window.open('https://jtr.rsvp/thirstyclubunrlsd333', '_blank');
+          if (window.openThirstynaliaAccess) window.openThirstynaliaAccess();
         }, 1500);
         return;
       }
@@ -4169,7 +4284,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'center';
     ctx.font = '900 28px "Satoshi", sans-serif';
-    ctx.fillText("Thirstyclub999", 0, -8);
+    ctx.fillText("THIRSTYNALIA", 0, -8);
     ctx.font = '700 13px "Satoshi", sans-serif';
     ctx.fillText("PASSPORT", 0, 18);
     ctx.restore();
@@ -4178,7 +4293,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'left';
     ctx.font = '900 22px "Satoshi", sans-serif';
-    ctx.fillText("ThirstyClub999", 45, 452);
+    ctx.fillText("THIRSTYNALIA", 45, 452);
     ctx.font = '700 11px "Satoshi", sans-serif';
     ctx.fillText("PASSPORT", 45 + 5, 470);
 
@@ -5122,7 +5237,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const layerB = document.querySelector('.glitch-layer-b');
   
   if (glitchContainer && mainTitle) {
-    const titles = ['THIRSTYCLUB999', 'UNRLSD'];
+    const titles = ['THIRSTYNALIA 2027'];
     let currentIdx = 0;
     
     setInterval(() => {
