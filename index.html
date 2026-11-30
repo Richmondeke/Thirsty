@@ -26,6 +26,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function() {
+      if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('tn-anim');
+      }
       if (localStorage.getItem('thirsty_logged_in') === 'true') {
         document.documentElement.classList.add('user-logged-in');
       }
@@ -38,8 +41,9 @@
   <!-- Page Loader (Heartbeat Logo) -->
   <div id="page-loader">
     <div class="loader-content">
-      <img src="https://wearthirsty.com/cdn/shop/files/ThirstyLOGO_2026.png?height=160&width=160" alt="Thirsty Logo" class="loader-logo">
-      <div class="loader-text">THIRSTYNALIA 2027</div>
+      <img src="images/thirsty-999-cross.jpg" alt="" class="loader-logo tn-loader-cross">
+      <div class="loader-text">THIRSTYNALIA</div>
+      <div class="tn-loader-sub">LAGOS 2027</div>
       <div class="loader-spinner-track">
         <div class="loader-spinner-bar"></div>
       </div>
@@ -84,27 +88,27 @@
     <section class="tn-lineup" id="lineup">
       <div class="tn-paper"></div>
       <div class="tn-lineup-inner">
-        <h2 class="tn-section-title">THE LINEUP</h2>
+        <h2 class="tn-section-title tn-reveal">THE LINEUP</h2>
         <div class="tn-lineup-list">
-          <div class="tn-lineup-row tn-row-1"><span class="">STRAFFITTI</span><span class="tn-red">ODUMODUBLVCK</span><span class="">ZLATAN IBILE</span></div>
-          <div class="tn-lineup-row tn-row-2"><span class="">SSSOUNDGAWD NO11</span><span class="tn-red">SCOTTYOLORIN</span><span class="">WAVESTAR</span></div>
-          <div class="tn-lineup-row tn-row-3"><span class="">DJ 808</span><span class="tn-red">EGERTTON</span><span class="">SUONO SAI</span><span class="">KOBI LOU</span><span class="">EF MOON</span></div>
-          <div class="tn-lineup-row tn-row-4"><span class="">SEMZI</span><span class="">ZEN UNIVERSE</span><span class="">DESTINEDKID</span><span class="">ARTSRAGHUL</span><span class="">R33NZO</span></div>
-          <div class="tn-lineup-row tn-row-5"><span class="">JULRITY</span><span class="">DANPAPA GTA</span><span class="">ZILIM</span><span class="">FW DUTCH</span><span class="">CINDYY</span><span class="">JORDA RAE</span></div>
+          <div class="tn-lineup-row tn-row-1 tn-reveal" style="--d:0.00s"><span class="">STRAFFITTI</span><span class="tn-red">ODUMODUBLVCK</span><span class="">ZLATAN IBILE</span></div>
+          <div class="tn-lineup-row tn-row-2 tn-reveal" style="--d:0.12s"><span class="">SSSOUNDGAWD NO11</span><span class="tn-red">SCOTTYOLORIN</span><span class="">WAVESTAR</span></div>
+          <div class="tn-lineup-row tn-row-3 tn-reveal" style="--d:0.24s"><span class="">DJ 808</span><span class="tn-red">EGERTTON</span><span class="">SUONO SAI</span><span class="">KOBI LOU</span><span class="">EF MOON</span></div>
+          <div class="tn-lineup-row tn-row-4 tn-reveal" style="--d:0.36s"><span class="">SEMZI</span><span class="">ZEN UNIVERSE</span><span class="">DESTINEDKID</span><span class="">ARTSRAGHUL</span><span class="">R33NZO</span></div>
+          <div class="tn-lineup-row tn-row-5 tn-reveal" style="--d:0.48s"><span class="">JULRITY</span><span class="">DANPAPA GTA</span><span class="">ZILIM</span><span class="">FW DUTCH</span><span class="">CINDYY</span><span class="">JORDA RAE</span></div>
         </div>
-        <img src="images/thirstynalia-partners.jpg" alt="Pesa, T, Thirsty 999, Thirsty Club" class="tn-partners">
+        <img src="images/thirstynalia-partners.jpg" alt="Pesa, T, Thirsty 999, Thirsty Club" class="tn-partners tn-reveal" style="--d:0.7s">
       </div>
     </section>
 
     <!-- Passport Generator Section -->
     <section class="passport-section" id="passport">
-      <div class="section-title-wrap reveal-on-scroll">
+      <div class="section-title-wrap reveal-on-scroll tn-reveal">
         <h2 class="section-title">THE THIRSTY PASSPORT</h2>
         <p class="section-subtitle-desc">RSVP’D? MAKE YOUR THIRSTYNALIA 2027 PASSPORT &amp; SHARE IT</p>
       </div>
 
       <div class="passport-container reveal-on-scroll">
-        <div class="passport-controls-card">
+        <div class="passport-controls-card tn-reveal tn-from-left">
           <div class="control-header">
             <h3>PASSPORT CREATOR</h3>
             <p>Upload a photo, add your details and download your Thirsty Passport for THIRSTYNALIA 2027. Post it and tag @wearthirsty.</p>
@@ -143,7 +147,7 @@
           <button class="buy-button" id="download-passport-btn">DOWNLOAD PASSPORT</button>
         </div>
 
-        <div class="passport-preview-card">
+        <div class="passport-preview-card tn-reveal tn-from-right" style="--d:0.15s">
           <div class="canvas-wrapper">
             <div class="passport-glow-border"></div>
             <canvas id="passport-canvas" class="passport-canvas" width="600" height="800"></canvas>

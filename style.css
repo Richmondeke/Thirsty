@@ -7582,3 +7582,55 @@ html.user-logged-in #user-dashboard-card {
 }
 .tn-hero-inner, .tn-lineup-inner { z-index: auto; }
 .tn-title { font-size: clamp(2rem, 9.4vw, 7rem); }
+
+/* ===== THIRSTYNALIA motion ===== */
+/* Loader: poster paper + stamped title */
+#page-loader { background: var(--tn-paper, #e8dfd0) !important; margin: 0 !important; top: 0; }
+#page-loader .loader-text { font-family: 'Alfa Slab One', serif !important; color: #d5161c !important; font-size: clamp(2rem, 9vw, 4.5rem) !important; letter-spacing: 0.02em !important; text-shadow: 3px 3px 0 #141210; -webkit-text-stroke: 1px #141210; }
+#page-loader .tn-loader-sub { font-family: 'Alfa Slab One', serif; color: #141210; letter-spacing: 0.08em; margin-top: 0.4rem; font-size: clamp(0.9rem, 3vw, 1.3rem); }
+#page-loader .tn-loader-cross { width: 64px !important; height: auto !important; mix-blend-mode: multiply; animation: tnSpinIn 1s cubic-bezier(.2,.9,.3,1.2) both; }
+#page-loader .loader-spinner-track { display: none !important; }
+html.tn-anim #page-loader .loader-text { animation: tnStamp .55s .15s cubic-bezier(.2,.9,.3,1.25) both; }
+html.tn-anim #page-loader .tn-loader-sub { animation: tnUp .5s .45s ease-out both; }
+
+@keyframes tnStamp { 0% { opacity: 0; transform: scale(1.7) rotate(-4deg); filter: blur(6px); } 70% { opacity: 1; transform: scale(.96) rotate(.5deg); filter: blur(0); } 100% { opacity: 1; transform: none; } }
+@keyframes tnUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes tnSpinIn { from { opacity: 0; transform: rotate(-180deg) scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes tnDrop { 0% { opacity: 0; transform: translateY(-50px) rotate(-7deg) scale(.94); } 70% { opacity: 1; transform: translateY(6px) rotate(0deg); } 100% { opacity: 1; transform: rotate(-0.6deg); } }
+@keyframes tnBadge { 0% { opacity: 0; transform: scale(2.4) rotate(-18deg); } 65% { opacity: 1; transform: scale(.92) rotate(-1deg); } 100% { opacity: 1; transform: rotate(-3deg); } }
+@keyframes tnFloat { 0%,100% { transform: rotate(-0.6deg) translateY(0); } 50% { transform: rotate(-0.2deg) translateY(-6px); } }
+@keyframes tnPulse { 0%,100% { box-shadow: 4px 4px 0 #141210, 0 0 0 0 rgba(213,22,28,.45); } 50% { box-shadow: 4px 4px 0 #141210, 0 0 0 10px rgba(213,22,28,0); } }
+@keyframes tnShake { 0%,100% { transform: rotate(-3deg); } 92% { transform: rotate(-3deg); } 94% { transform: rotate(2deg) scale(1.05); } 96% { transform: rotate(-5deg); } 98% { transform: rotate(-1deg); } }
+
+/* Hero entrance — hidden until the loader lifts, then sequenced */
+html.tn-anim .tn-hero .tn-cross,
+html.tn-anim .tn-hero .tn-title,
+html.tn-anim .tn-hero .tn-edition,
+html.tn-anim .tn-hero .tn-art,
+html.tn-anim .tn-hero .tn-date-badge,
+html.tn-anim .tn-hero .tn-access-line,
+html.tn-anim .tn-hero .tn-cta,
+html.tn-anim .tn-hero .tn-tag { opacity: 0; }
+html.tn-anim body.tn-ready .tn-hero .tn-cross { animation: tnSpinIn .8s .05s cubic-bezier(.2,.9,.3,1.2) both; }
+html.tn-anim body.tn-ready .tn-hero .tn-title { animation: tnStamp .6s .1s cubic-bezier(.2,.9,.3,1.25) both; }
+html.tn-anim body.tn-ready .tn-hero .tn-edition { animation: tnUp .55s .4s ease-out both; }
+html.tn-anim body.tn-ready .tn-hero .tn-art { animation: tnDrop .8s .55s cubic-bezier(.2,.8,.3,1) both, tnFloat 6s 1.6s ease-in-out infinite; }
+html.tn-anim body.tn-ready .tn-hero .tn-date-badge { animation: tnBadge .55s 1.05s cubic-bezier(.2,.9,.3,1.3) both, tnShake 5s 2.5s ease-in-out infinite; }
+html.tn-anim body.tn-ready .tn-hero .tn-access-line { animation: tnUp .5s 1.15s ease-out both; }
+html.tn-anim body.tn-ready .tn-hero .tn-cta { animation: tnUp .5s 1.25s ease-out both; }
+html.tn-anim body.tn-ready .tn-hero .tn-cta-ghost { animation-delay: 1.35s; }
+html.tn-anim body.tn-ready .tn-hero #hero-primary-cta { animation: tnUp .5s 1.25s ease-out both, tnPulse 2.4s 2.2s ease-in-out infinite; }
+html.tn-anim body.tn-ready .tn-hero .tn-tag { animation: tnUp .5s 1.45s ease-out both; }
+
+/* Scroll reveals */
+html.tn-anim .tn-reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease-out, transform .7s cubic-bezier(.2,.8,.3,1); transition-delay: var(--d, 0s); }
+html.tn-anim .tn-reveal.tn-from-left { transform: translateX(-36px); }
+html.tn-anim .tn-reveal.tn-from-right { transform: translateX(36px) rotate(2deg); }
+html.tn-anim .tn-reveal.is-in { opacity: 1 !important; transform: none !important; }
+html.tn-anim .tn-section-title.tn-reveal { transform: scale(1.4); }
+.tn-lineup-row span { display: inline-block; transition: transform .2s ease, color .2s ease; }
+.tn-lineup-row span:hover { transform: translateY(-3px) rotate(-1.5deg); color: #d5161c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-hero *, .tn-reveal, #page-loader * { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+}

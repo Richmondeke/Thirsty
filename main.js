@@ -5207,15 +5207,31 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // --- Page Loader controller ---
-  document.getElementById('page-loader')?.classList.add('loaded');
-  window.addEventListener('load', () => {
+  // THIRSTYNALIA: short branded loader, then kick off the hero entrance
+  (() => {
     const loader = document.getElementById('page-loader');
-    if (loader) {
-      setTimeout(() => {
-        loader.classList.add('loaded');
-      }, 1200);
-    }
-  });
+    let started = false;
+    const start = () => {
+      if (started) return; started = true;
+      loader?.classList.add('loaded');
+      document.body.classList.add('tn-ready');
+    };
+    setTimeout(start, 1100);          // normal path: brief brand moment
+    window.addEventListener('load', () => setTimeout(start, 300));
+    setTimeout(start, 3000);          // never hold the page longer than 3s
+  })();
+
+  // Scroll reveals for lineup, partners and passport
+  (() => {
+    const els = document.querySelectorAll('.tn-reveal');
+    if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('is-in')); return; }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add('is-in'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    els.forEach(el => io.observe(el));
+  })();
 
   initSponsorModal();
   initReferralCard();
