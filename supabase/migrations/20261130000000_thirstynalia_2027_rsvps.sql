@@ -6,7 +6,7 @@ create table if not exists public.rsvps (
   phone text not null check (char_length(phone) between 5 and 25),
   instagram text check (char_length(instagram) <= 40),
   city text check (char_length(city) <= 40),
-  event text not null default 'THIRSTYNALIA 2027' check (char_length(event) <= 40),
+  event text not null default 'THIRSTYNALIA 2026' check (char_length(event) <= 40),
   source text not null default 'website' check (char_length(source) <= 20),
   status text not null default 'RSVP' check (status in ('RSVP', 'PAID', 'CHECKED_IN', 'CANCELLED')),
   created_at timestamptz not null default now()

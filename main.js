@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentUserTicket = null;
 
   // ==========================================
-  // THIRSTYNALIA 2027 — RSVP window, then paid tickets
+  // THIRSTYNALIA 2026 — RSVP window, then paid tickets
   // ==========================================
   // Free RSVP runs until RSVP_CLOSES_AT; after that every access CTA becomes
   // a paid ticket button pointing at PAYMENT_URL. Edit these two values only.
@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.openThirstynaliaAccess = () => {
     if (isRsvpOpen()) return openRsvpModal();
     if (PAYMENT_URL) return window.open(PAYMENT_URL, '_blank', 'noopener');
-    if (window.showCustomNotify) showCustomNotify('RSVP CLOSED', 'Free RSVP for THIRSTYNALIA 2027 has closed. Tickets are dropping soon — stay tuned.', 'warning');
+    if (window.showCustomNotify) showCustomNotify('RSVP CLOSED', 'Free RSVP for THIRSTYNALIA 2026 has closed. Tickets are dropping soon — stay tuned.', 'warning');
   };
 
   const applyAccessMode = () => {
@@ -148,7 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
         phone: val('rsvp-phone'),
         instagram: val('rsvp-instagram').replace(/^@/, '') || null,
         city: val('rsvp-city').toUpperCase() || null,
-        event: 'THIRSTYNALIA 2027',
+        event: 'THIRSTYNALIA 2026',
         source: 'website'
       };
       if (!payload.full_name || !payload.phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const { error } = await supabase.from('rsvps').insert(payload);
         if (error && error.code === '23505') {
           closeRsvpModal();
-          showCustomNotify("YOU'RE ALREADY IN", `${payload.email} is already on the THIRSTYNALIA 2027 RSVP list.`, 'success');
+          showCustomNotify("YOU'RE ALREADY IN", `${payload.email} is already on the THIRSTYNALIA 2026 RSVP list.`, 'success');
         } else if (error) {
           throw error;
         } else {
@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (pn && !pn.value) { pn.value = payload.full_name.slice(0, 30); pn.dispatchEvent(new Event('input', { bubbles: true })); }
           const pp = document.getElementById('passport-input-pob');
           if (pp && !pp.value && payload.city) { pp.value = payload.city.slice(0, 20); pp.dispatchEvent(new Event('input', { bubbles: true })); }
-          showCustomNotify('RSVP CONFIRMED', `You're on the list for THIRSTYNALIA 2027, ${payload.full_name.split(' ')[0]}! Watch your email and WhatsApp for details. Next: create your Thirsty Passport below.`, 'success');
+          showCustomNotify('RSVP CONFIRMED', `You're on the list for THIRSTYNALIA 2026, ${payload.full_name.split(' ')[0]}! Watch your email and WhatsApp for details. Next: create your Thirsty Passport below.`, 'success');
         }
       } catch (err) {
         console.error('RSVP insert failed:', err);
@@ -2793,7 +2793,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.font = '900 28px "Kyrilla", sans-serif';
     ctx.fillText("THIRSTYNALIA", 0, -8);
     ctx.font = '700 13px "Kyrilla", sans-serif';
-    ctx.fillText("PASSPORT · LAGOS 2027", 0, 18);
+    ctx.fillText("PASSPORT · LAGOS 2026", 0, 18);
     ctx.restore();
 
     // The 3 logos as an authentic passport security watermark on the top half
@@ -3195,7 +3195,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const downloadBtns = document.querySelectorAll('#download-passport-btn');
   downloadBtns.forEach(btn => {
     btn.addEventListener('click', async () => {
-      // THIRSTYNALIA 2027: the passport is a downloadable keepsake.
+      // THIRSTYNALIA 2026: the passport is a downloadable keepsake.
       // Registration happens through the RSVP form (public.rsvps), so no account is created here.
       {
         drawPassportOnCanvas('passport-canvas');
@@ -3208,7 +3208,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const slug = pName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'member';
         setTimeout(() => {
           drawPassportOnCanvas('passport-canvas'); // second pass once logos have loaded
-          showPassportDownloadModal('PASSPORT READY', `Your THIRSTYNALIA 2027 passport is ready, ${pName.split(' ')[0]}. Download it and tag @wearthirsty.`, pCanvas.toDataURL('image/png'), `thirstynalia-2027-passport-${slug}.png`);
+          showPassportDownloadModal('PASSPORT READY', `Your THIRSTYNALIA 2026 passport is ready, ${pName.split(' ')[0]}. Download it and tag @wearthirsty.`, pCanvas.toDataURL('image/png'), `thirstynalia-2026-passport-${slug}.png`);
         }, 400);
         return;
       }
@@ -3217,7 +3217,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (now < signupReopenDate) {
         showCustomNotify(
           "RSVPS PAUSED",
-          "Passport creation is currently closed. Opening THIRSTYNALIA 2027 access...",
+          "Passport creation is currently closed. Opening THIRSTYNALIA 2026 access...",
           "warning"
         );
         setTimeout(() => {
@@ -5253,7 +5253,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const layerB = document.querySelector('.glitch-layer-b');
   
   if (glitchContainer && mainTitle) {
-    const titles = ['THIRSTYNALIA 2027'];
+    const titles = ['THIRSTYNALIA 2026'];
     let currentIdx = 0;
     
     setInterval(() => {
