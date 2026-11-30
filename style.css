@@ -7488,6 +7488,9 @@ html.user-logged-in #user-dashboard-card {
 #rsvp-modal .submit-ticket-btn[disabled] { opacity: 0.6; cursor: wait; }
 
 /* ===== THIRSTYNALIA poster theme (hero + lineup) ===== */
+@font-face { font-family: 'Alfa Slab One'; src: url('fonts/alfa-slab-one-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 :root { --tn-paper: #e8dfd0; --tn-red: #d5161c; --tn-ink: #141210; }
 .tn-hero, .tn-lineup { position: relative; overflow: hidden; color: var(--tn-ink); background: var(--tn-paper); }
 .tn-paper {
@@ -7546,3 +7549,36 @@ html.user-logged-in #user-dashboard-card {
   .tn-tag { font-size: 0.95rem; }
 }
 @media (max-width: 420px) { .tn-title-row .tn-cross { display: none; } }
+
+/* ===== THIRSTYNALIA spacing & alignment pass ===== */
+.tn-hero-inner { padding: clamp(3.5rem, 8vh, 6rem) 1.25rem clamp(3rem, 6vh, 4.5rem); }
+.tn-title { font-size: clamp(2rem, 9.4vw, 8.5rem); }
+.tn-edition { margin: 0.75rem 0 2rem; }
+.tn-hero .tn-access-line { text-shadow: none !important; margin: 2.75rem 0 1.1rem !important; }
+.tn-cta-row { gap: 1rem; align-items: stretch; }
+.tn-hero .tn-cta, .tn-hero a.cta-button.tn-cta {
+  width: 280px !important; max-width: 100%; box-sizing: border-box; text-align: center;
+  margin: 0 !important; padding: 0.9rem 1.25rem !important; line-height: 1.2; white-space: nowrap;
+  display: inline-flex !important; align-items: center; justify-content: center;
+}
+.tn-hero a.cta-button.tn-cta::before { display: none; }
+.tn-info-row { margin-top: 2rem; }
+.tn-tag { line-height: 1.25; }
+.tn-lineup-inner { padding: clamp(3rem, 7vh, 4.5rem) 1.25rem clamp(3rem, 6vh, 4rem); }
+.tn-section-title { margin-bottom: 1.75rem; }
+.tn-partners { margin-top: 2.75rem; }
+.passport-section .section-title-wrap { text-align: center; margin: 0 auto 2.5rem; padding: 0 1.25rem; }
+.passport-section .section-title {
+  font-family: 'Alfa Slab One', serif !important; font-weight: 400 !important; color: #fff;
+  font-size: clamp(1.7rem, 4.2vw, 2.8rem) !important; letter-spacing: 0.03em; line-height: 1.1; margin: 0 0 0.75rem !important;
+}
+.passport-section .section-subtitle-desc { font-family: 'Oswald', sans-serif; font-weight: 500; letter-spacing: 0.12em; color: rgba(255,255,255,0.75); font-size: clamp(0.85rem, 2vw, 1rem); line-height: 1.5; margin: 0 auto; max-width: 34rem; }
+.passport-section .passport-container { align-items: center; }
+@media (max-width: 600px) {
+  .tn-cta-row { flex-direction: column; align-items: center; }
+  .tn-hero .tn-cta, .tn-hero a.cta-button.tn-cta { width: 100% !important; max-width: 340px; }
+  .tn-date-badge { left: -12px; bottom: -16px; }
+  .tn-hero .tn-access-line { margin-top: 3rem !important; }
+}
+.tn-hero-inner, .tn-lineup-inner { z-index: auto; }
+.tn-title { font-size: clamp(2rem, 9.4vw, 7rem); }
