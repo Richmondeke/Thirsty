@@ -7927,3 +7927,50 @@ footer.tn26-footer { background: #e6dccd !important; border-top: 0 !important; b
 .tn26-copy { margin: .25rem 0 0; color: #e09a28; font-family: 'Oswald', sans-serif; font-weight: 700; letter-spacing: .12em; font-size: clamp(11px, 2.6vw, 14px); }
 .tn26-copy i { font-style: normal; color: #e03028; }
 .tn26-copy-sm { color: rgba(246,233,214,.55); font-weight: 500; font-size: 11px; margin-top: .5rem; }
+
+/* ===== THIRSTY PASSPORT DESK ===== */
+#desk-modal { padding: 0; border: 0; background: transparent; max-width: min(520px, 94vw); width: 94vw; max-height: 94dvh; overflow: visible; }
+#desk-modal::backdrop { background: rgba(120, 6, 10, .74); backdrop-filter: blur(3px); }
+.desk-card {
+  position: relative; background: #ece0d0; color: #060608; border: 4px solid #060608; border-radius: 8px;
+  box-shadow: 0 0 0 6px #f6c21b, 0 0 0 10px #d80911, 12px 12px 0 10px #060608;
+  padding: 1.3rem 1.3rem 1.5rem; max-height: calc(94dvh - 28px); overflow-y: auto; overscroll-behavior: contain;
+}
+.desk-close { position: absolute; top: .55rem; right: .7rem; color: #060608; background: #f6c21b; border: 3px solid #060608; width: 38px; height: 38px; border-radius: 50%; font-size: 1.4rem; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
+.desk-title { display: inline-block; background: #060608; color: #e09a28; font-family: 'Oswald', sans-serif; font-weight: 700; letter-spacing: .06em; padding: .5em .8em; margin: 0 2.6rem .8rem 0; font-size: 1.02rem; }
+.desk-progress { display: flex; gap: 6px; margin-bottom: 1rem; }
+.desk-progress span { flex: 1; height: 6px; border-radius: 3px; background: rgba(6,6,8,.14); transition: background .3s; }
+.desk-progress span.on { background: #d80911; box-shadow: 0 2px 0 #f6c21b; }
+.desk-lead { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 1rem; line-height: 1.5; color: #2a2420; margin: 0 0 1rem; }
+.desk-lead b { color: #060608; }
+.desk-step .input-group { margin-bottom: .8rem; }
+.desk-step .input-group label { display: block; color: #060608; font-family: 'Oswald', sans-serif; font-weight: 700; letter-spacing: .12em; font-size: .75rem; text-transform: uppercase; margin-bottom: .35rem; }
+.desk-step .input-group input { width: 100%; box-sizing: border-box; background: #fffaf2; color: #060608; border: 2.5px solid #060608; border-radius: 4px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 16px; padding: .75rem .8rem; box-shadow: 3px 3px 0 rgba(6,6,8,.18); }
+.desk-step .input-group input:focus { outline: none; border-color: #d80911; box-shadow: 3px 3px 0 #f6c21b; }
+.desk-code { text-align: center; letter-spacing: .6em !important; font-size: 28px !important; font-family: 'Alfa Slab One', serif !important; padding-left: 1em !important; }
+.desk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .8rem; }
+.desk-grid .input-group:nth-child(1), .desk-grid .input-group:nth-child(2) { grid-column: 1 / -1; }
+.desk-photo { display: flex; align-items: center; justify-content: center; width: 112px; height: 140px; margin: 0 auto 1rem; border: 3px dashed #d80911; border-radius: 6px; background: #f6efe4; cursor: pointer; overflow: hidden; text-align: center; transition: transform .15s; }
+.desk-photo:hover { transform: rotate(-2deg) scale(1.03); border-color: #060608; }
+.desk-photo-img { width: 100%; height: 100%; object-fit: cover; }
+.desk-photo-cta { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: .8rem; letter-spacing: .06em; color: #060608; line-height: 1.35; }
+.desk-error { color: #d80911; font-family: 'Oswald', sans-serif; font-weight: 700; min-height: 1.1em; margin: .2rem 0 .7rem; font-size: .92rem; }
+.desk-btn { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 54px; background: #d80911; color: #f6e9d6; border: 4px solid #f6c21b; border-radius: 4px; box-shadow: 0 0 0 3px #d80911, 5px 5px 0 3px #060608; font-family: 'Oswald', sans-serif; font-weight: 700; letter-spacing: .12em; font-size: 1rem; cursor: pointer; transition: transform .15s, box-shadow .15s; margin: .2rem 0 .9rem; }
+.desk-btn:hover { transform: translate(-2px,-2px); box-shadow: 0 0 0 3px #d80911, 7px 7px 0 3px #060608; }
+.desk-btn:active { transform: translate(2px,2px); }
+.desk-btn[disabled] { opacity: .65; cursor: wait; transform: none; }
+.desk-btn-black { background: #060608; color: #e09a28; border-color: #060608; box-shadow: 5px 5px 0 #d80911; }
+.desk-link { display: block; margin: .2rem auto 0; background: none; border: 0; color: #060608; font-family: 'Oswald', sans-serif; font-weight: 700; letter-spacing: .06em; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: .4rem; }
+.desk-link[disabled] { opacity: .45; cursor: default; text-decoration: none; }
+.desk-passport-wrap { position: relative; width: min(100%, 360px); margin: 0 auto 1rem; }
+.desk-passport-wrap canvas { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 8px 8px 0 #060608; }
+.desk-stamp-flash { position: absolute; left: 50%; top: 25%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(0); border-radius: 50%; border: 6px solid #d80911; opacity: 0; pointer-events: none; }
+.desk-stamp-flash.go { animation: deskStamp .7s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes deskStamp { 0% { opacity: .9; transform: translate(-50%,-50%) scale(2.4) rotate(-20deg); } 55% { opacity: .85; transform: translate(-50%,-50%) scale(.92) rotate(4deg); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.15); } }
+.desk-passport-wrap:has(.desk-stamp-flash.go) canvas { animation: deskThud .45s .25s ease-out; }
+@keyframes deskThud { 0%,100% { transform: none; } 40% { transform: translateY(4px) scale(.985); } }
+.desk-actions { display: grid; gap: .1rem; }
+.desk-step.desk-in { animation: deskIn .35s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes deskIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@media (max-width: 420px) { .desk-grid { grid-template-columns: 1fr; } .desk-card { padding: 1.1rem 1rem 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { .desk-step.desk-in, .desk-stamp-flash.go, .desk-passport-wrap canvas { animation: none !important; } }

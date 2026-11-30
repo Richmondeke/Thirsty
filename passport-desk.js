@@ -1,0 +1,280 @@
+/* THIRSTY PASSPORT DESK
+ * One RSVP flow for everyone:
+ *   returning member  -> email/Thirsty ID -> email code -> passport with past stamps -> one-tap stamp for Lagos 2026
+ *   new person        -> make passport (photo + details) -> email code -> passport created + stamped
+ * Activates only when the database has the Passport Desk SQL (passport_desk_version RPC);
+ * otherwise the simple RSVP form in main.js stays in charge.
+ */
+document.addEventListener('DOMContentLoaded', () => {
+  const sb = window.tnSupabase;
+  const dlg = document.getElementById('desk-modal');
+  if (!sb || !dlg) return;
+
+  const $ = (sel, root = dlg) => root.querySelector(sel);
+  const haptic = (p) => window.tnHaptic && window.tnHaptic(p);
+  const notify = (t, m, type) => window.showCustomNotify && window.showCustomNotify(t, m, type);
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const ID_RE = /^t999-?\d{4}$/i;
+
+  const state = { mode: null, email: '', hint: '', photoBlob: null, photoImg: null, newDetails: null, passport: null, resendAt: 0 };
+
+  // ---------- step navigation ----------
+  const steps = Array.from(dlg.querySelectorAll('.desk-step'));
+  const progressFor = { lookup: 1, 'confirm-email': 2, new: 2, code: 2, passport: 3 };
+  const show = (name) => {
+    steps.forEach((s) => { s.hidden = s.dataset.step !== name; });
+    dlg.querySelectorAll('.desk-progress span').forEach((sp) => sp.classList.toggle('on', +sp.dataset.p <= (progressFor[name] || 1)));
+    dlg.querySelectorAll('.desk-error').forEach((e) => { e.textContent = ''; });
+    const step = steps.find((s) => s.dataset.step === name);
+    step?.classList.remove('desk-in'); void step?.offsetWidth; step?.classList.add('desk-in');
+    const first = step?.querySelector('input:not([type=file]):not([hidden])');
+    if (first && window.matchMedia('(hover: hover)').matches) setTimeout(() => first.focus(), 60);
+  };
+  const err = (stepName, msg) => {
+    const e = steps.find((s) => s.dataset.step === stepName)?.querySelector('.desk-error');
+    if (e) e.textContent = msg; haptic([90, 50, 90]);
+  };
+  const busy = (btn, on, label) => {
+    if (!btn) return;
+    if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || 'ONE MOMENT...'; btn.disabled = true; }
+    else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
+  };
+  const open = () => { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); };
+  const close = () => { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); };
+  $('#desk-close').addEventListener('click', close);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+  dlg.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => show('lookup')));
+
+  // ---------- passport rendering ----------
+  const loadImg = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  const render = () => {
+    const p = state.passport; if (!p) return;
+    const prof = p.profile || {}; const soc = prof.socials || {};
+    const data = {
+      name: prof.username || 'THIRSTYZOID', place: soc.place_of_thirst || 'LAGOS', gender: soc.gender || '',
+      signature: soc.signature && soc.signature !== 'Thirstyzoid' ? soc.signature : (prof.username || ''),
+      id: prof.thirstyclub_id || 'T999-XXXX', photo: state.photoImg, stamps: p.stamps || [], issued: prof.created_at ? new Date(prof.created_at) : new Date()
+    };
+    window.tnPassportData = data; // the main passport section mirrors the member's passport too
+    window.tnDrawPassport && window.tnDrawPassport(document.getElementById('desk-passport-canvas'), data);
+  };
+  window.addEventListener('tn-passport-assets', render);
+
+  const showPassport = async (justStamped = false) => {
+    const { data, error } = await sb.rpc('my_passport');
+    if (error || !data?.ok) { err('lookup', 'Could not load your passport. Please try again.'); show('lookup'); return; }
+    state.passport = data;
+    state.photoImg = state.photoImg || await loadImg(data.profile?.avatar_url);
+    render();
+    const prof = data.profile || {}; const n = (data.stamps || []).length; const first = (prof.username || '').split(' ')[0];
+    const lead = $('.desk-passport-lead');
+    if (data.stamped_current) {
+      lead.innerHTML = justStamped
+        ? `<b>You're in, ${first}!</b> THIRSTYNALIA Lagos 2026 is stamped on your passport. Download it and post it.`
+        : `<b>Welcome back, ${first}.</b> You're already stamped in for THIRSTYNALIA Lagos 2026. ${n} stamp${n === 1 ? '' : 's'} and counting.`;
+      $('.desk-stamp-form').hidden = true;
+    } else {
+      lead.innerHTML = n
+        ? `<b>Welcome back, ${first}.</b> Here's your passport with ${n} past stamp${n === 1 ? '' : 's'}. Tap below to get stamped in for Lagos 2026; that's your RSVP.`
+        : `<b>Welcome, ${first}.</b> Tap below to get your first stamp; that's your RSVP for Lagos 2026.`;
+      $('.desk-stamp-form').hidden = false;
+    }
+    show('passport');
+    if (justStamped) {
+      const fl = $('.desk-stamp-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+      haptic([30, 60, 30, 60, 120]);
+    }
+  };
+
+  // ---------- 1. lookup ----------
+  $('[data-step="lookup"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || $('[data-step="lookup"] .desk-btn');
+    const ident = $('#desk-ident').value.trim();
+    if (!EMAIL_RE.test(ident) && !ID_RE.test(ident)) return err('lookup', 'Enter a valid email, or a Thirsty ID like T999-1234.');
+    busy(btn, true, 'CHECKING...');
+    const { data, error } = await sb.rpc('passport_lookup', { p_identifier: ident });
+    busy(btn, false);
+    if (error) return err('lookup', 'Could not check right now. Please try again in a moment.');
+    if (data.found) {
+      state.mode = 'returning'; state.hint = data.hint || '';
+      if (data.via === 'email') { state.email = ident.toLowerCase(); return sendCode(btn, 'lookup'); }
+      $('.desk-hint', $('[data-step="confirm-email"]')).textContent = state.hint ? `(${state.hint})` : '';
+      $('#desk-email-confirm').value = '';
+      return show('confirm-email');
+    }
+    if (data.via === 'id') return err('lookup', "We couldn't find that Thirsty ID. Check it, or use your email instead.");
+    state.mode = 'new';
+    $('#desk-email').value = ident.toLowerCase();
+    show('new');
+  });
+
+  // ---------- 2a. confirm email for ID lookups ----------
+  $('[data-step="confirm-email"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#desk-email-confirm').value.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) return err('confirm-email', 'Enter a valid email.');
+    // light client check against the hint (first 2 letters + domain)
+    if (state.hint) {
+      const [hl, hd] = state.hint.split('@');
+      const [el, ed] = email.split('@');
+      if (ed !== hd || !el.startsWith(hl.replace(/•/g, '').slice(0, 2))) return err('confirm-email', `That doesn't match the email on this passport (${state.hint}).`);
+    }
+    state.email = email;
+    sendCode(e.submitter, 'confirm-email');
+  });
+
+  // ---------- 2b. new passport ----------
+  const photoInput = $('#desk-photo-input');
+  photoInput.addEventListener('change', async () => {
+    const f = photoInput.files && photoInput.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type) || f.size > 12 * 1024 * 1024) return err('new', 'Please choose an image under 12MB.');
+    const img = await loadImg(URL.createObjectURL(f)); if (!img) return err('new', "Couldn't read that image. Try another.");
+    // square-ish crop, max 720px, JPEG
+    const size = Math.min(img.width, img.height); const out = Math.min(720, size);
+    const c = document.createElement('canvas'); c.width = out; c.height = Math.round(out * 1.25);
+    const sh = Math.min(img.height, size * 1.25); const sx = (img.width - size) / 2; const sy = Math.max(0, (img.height - sh) / 4);
+    c.getContext('2d').drawImage(img, sx, sy, size, sh, 0, 0, c.width, c.height);
+    state.photoBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
+    state.photoImg = await loadImg(c.toDataURL('image/jpeg', 0.86));
+    const prev = $('.desk-photo-img'); prev.src = state.photoImg.src; prev.hidden = false; $('.desk-photo-cta').hidden = true;
+    haptic(20);
+  });
+
+  $('[data-step="new"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = {
+      name: $('#desk-name').value.trim(), email: $('#desk-email').value.trim().toLowerCase(), phone: $('#desk-phone').value.trim(),
+      city: $('#desk-city').value.trim().toUpperCase() || 'LAGOS', ig: $('#desk-ig').value.trim().replace(/^@/, ''), gender: $('#desk-gender').value.trim().toUpperCase()
+    };
+    if (!d.name || !EMAIL_RE.test(d.email) || d.phone.length < 5) return err('new', 'Add your name, a valid email and your phone number.');
+    if (!state.photoBlob) return err('new', 'Add a clear headshot for your passport photo.');
+    // someone may type an email that already has a passport
+    const { data: chk } = await sb.rpc('passport_lookup', { p_identifier: d.email });
+    if (chk && chk.found) { state.mode = 'returning'; state.email = d.email; state.hint = chk.hint; notify('PASSPORT FOUND', 'That email already has a Thirsty Passport, so we\'ll sign you in instead of making a duplicate.', 'warning'); }
+    else { state.mode = 'new'; state.email = d.email; }
+    state.newDetails = d;
+    sendCode(e.submitter, 'new');
+  });
+
+  // ---------- 3. code ----------
+  const resendBtn = $('[data-resend]');
+  let resendTimer = null;
+  const armResend = () => {
+    resendBtn.disabled = true; clearInterval(resendTimer);
+    resendTimer = setInterval(() => {
+      const left = Math.ceil((state.resendAt - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(resendTimer); resendBtn.disabled = false; resendBtn.textContent = 'Resend code'; }
+      else resendBtn.textContent = `Resend code in ${left}s`;
+    }, 500);
+  };
+  async function sendCode(btn, fromStep) {
+    busy(btn, true, 'SENDING CODE...');
+    const isNew = state.mode === 'new';
+    const d = state.newDetails || {};
+    const { error } = await sb.auth.signInWithOtp({
+      email: state.email,
+      options: {
+        shouldCreateUser: isNew,
+        emailRedirectTo: `${location.origin}/?desk=1`,
+        data: isNew ? { username: d.name, place_of_thirst: d.city, instagram: d.ig, gender: d.gender || 'F', signature: d.name } : undefined
+      }
+    });
+    busy(btn, false);
+    if (error) {
+      const m = /rate|limit|security purposes/i.test(error.message) ? 'Too many codes requested. Wait a minute and try again.'
+        : /not allowed|signups/i.test(error.message) ? 'New passports are paused right now. Please try again shortly.'
+        : 'Could not send the code. Check the email and try again.';
+      return err(fromStep, m);
+    }
+    $('.desk-sent-to').textContent = state.email;
+    $('#desk-code').value = '';
+    state.resendAt = Date.now() + 45000; armResend();
+    show('code');
+    haptic(15);
+  }
+  resendBtn.addEventListener('click', () => sendCode(resendBtn, 'code'));
+  $('#desk-code').addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    if (e.target.value.length === 6) $('[data-step="code"]').requestSubmit();
+  });
+
+  $('[data-step="code"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const token = $('#desk-code').value.trim();
+    if (token.length !== 6) return err('code', 'Enter the 6-digit code from your email.');
+    const btn = $('[data-step="code"] .desk-btn');
+    busy(btn, true, 'VERIFYING...');
+    let { error } = await sb.auth.verifyOtp({ email: state.email, token, type: 'email' });
+    if (error) ({ error } = await sb.auth.verifyOtp({ email: state.email, token, type: 'signup' }));
+    if (error) { busy(btn, false); return err('code', 'That code is wrong or has expired. Check it or resend.'); }
+    await afterSignIn(btn);
+    busy(btn, false);
+  });
+
+  // ---------- signed in: finish new passports, then show ----------
+  async function afterSignIn(btn) {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return err('code', 'Sign-in did not complete. Please try again.');
+    const d = state.newDetails;
+    if (d) {
+      let avatarUrl = null;
+      if (state.photoBlob) {
+        busy(btn, true, 'SAVING PHOTO...');
+        const path = `${user.id}/passport-${Date.now()}.jpg`;
+        const up = await sb.storage.from('passports').upload(path, state.photoBlob, { contentType: 'image/jpeg', upsert: true });
+        if (!up.error) avatarUrl = sb.storage.from('passports').getPublicUrl(path).data.publicUrl;
+      }
+      busy(btn, true, 'MAKING YOUR PASSPORT...');
+      await sb.rpc('update_my_passport', { p_username: d.name, p_place: d.city, p_gender: d.gender || null, p_signature: d.name, p_instagram: d.ig || null, p_avatar_url: avatarUrl });
+      const st = await sb.rpc('stamp_me_in', { p_phone: d.phone, p_city: d.city, p_instagram: d.ig || null });
+      state.newDetails = null;
+      return showPassport(!st.error);
+    }
+    return showPassport(false);
+  }
+
+  // ---------- 4. stamp + actions ----------
+  $('#desk-stamp-btn').addEventListener('click', async (e) => {
+    const phone = $('#desk-stamp-phone').value.trim();
+    if (phone.length < 5) return err('passport', 'Add your phone / WhatsApp number so we can send event updates.');
+    busy(e.currentTarget, true, 'STAMPING...');
+    const { data, error } = await sb.rpc('stamp_me_in', { p_phone: phone, p_city: null, p_instagram: null });
+    busy(e.currentTarget, false);
+    if (error || !data?.ok) return err('passport', 'Could not stamp your passport. Please try again.');
+    showPassport(true);
+  });
+  $('#desk-download').addEventListener('click', () => {
+    const c = document.getElementById('desk-passport-canvas');
+    const id = state.passport?.profile?.thirstyclub_id || 'passport';
+    if (window.showPassportDownloadModal) window.showPassportDownloadModal('PASSPORT READY', 'Download it, post it, and tag @wearthirsty.', c.toDataURL('image/png'), `thirsty-passport-${id}.png`);
+  });
+  $('#desk-member-area').addEventListener('click', () => { close(); window.tnOpenMemberArea && window.tnOpenMemberArea(); });
+  $('#desk-signout').addEventListener('click', async () => {
+    await sb.auth.signOut(); state.passport = null; state.photoImg = null; window.tnPassportData = null;
+    $('#desk-ident').value = ''; show('lookup');
+  });
+
+  // ---------- activation ----------
+  const openDesk = async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    open();
+    if (session) { show('passport'); $('.desk-passport-lead').textContent = 'Opening your passport...'; await showPassport(false); }
+    else show('lookup');
+  };
+  sb.rpc('passport_desk_version').then(({ data, error }) => {
+    if (error || !data) return; // SQL not run yet: keep the simple RSVP form
+    window.tnDeskEnabled = true;
+    const legacy = window.openThirstynaliaAccess;
+    window.openThirstynaliaAccess = () => {
+      // after the RSVP window the CTA goes to payment; members still use the desk for their passport
+      if (typeof window.tnIsRsvpOpen === 'function' && !window.tnIsRsvpOpen()) return legacy && legacy();
+      openDesk();
+    };
+    const passportBtn = document.getElementById('btn-toggle-passport');
+    if (passportBtn) {
+      passportBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); openDesk(); }, true);
+    }
+    if (/[?&]desk=1/.test(location.search) || location.hash === '#rsvp') setTimeout(openDesk, 2300);
+  });
+});

@@ -76,6 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const PAYMENT_URL = ''; // e.g. 'https://paystack.shop/pay/thirstynalia2027' — empty = "tickets dropping soon"
 
   const isRsvpOpen = () => Date.now() < RSVP_CLOSES_AT.getTime();
+  window.tnIsRsvpOpen = isRsvpOpen;
   const rsvpModal = document.getElementById('rsvp-modal');
   const rsvpForm = document.getElementById('rsvp-form');
   const rsvpError = document.getElementById('rsvp-error');
@@ -131,7 +132,8 @@ document.addEventListener('DOMContentLoaded', () => {
       window.openThirstynaliaAccess();
     });
   }
-  if (window.location.hash === '#rsvp') setTimeout(() => window.openThirstynaliaAccess(), 300);
+  // #rsvp deep link: the passport desk takes it if enabled, otherwise the simple form opens
+  if (window.location.hash === '#rsvp') setTimeout(() => { if (!window.tnDeskEnabled) window.openThirstynaliaAccess(); }, 2600);
 
   const rsvpCloseBtn = document.getElementById('rsvp-close-btn');
   if (rsvpCloseBtn) rsvpCloseBtn.addEventListener('click', closeRsvpModal);
@@ -211,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const profile = currentUserProfile;
     console.log("updateUI called. Session email:", session ? session.user.email : "null", "Profile username:", profile ? profile.username : "null");
     
-    if (session && profile) {
+    if (session && profile && !window.tnStayOnLanding) {
       localStorage.setItem('thirsty_logged_in', 'true');
       document.documentElement.classList.add('user-logged-in');
       // User is Logged In
@@ -404,6 +406,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Track whether logout was intentional (user clicked logout button)
   let isIntentionalLogout = false;
+
+  // Passport desk: keep members on the landing page unless they ask for the member area
+  if (typeof window.tnStayOnLanding === 'undefined') window.tnStayOnLanding = true;
+  window.tnOpenMemberArea = () => { window.tnStayOnLanding = false; updateUI(); window.scrollTo(0, 0); };
+  window.tnSupabase = supabase;
 
   // Listen to auth changes
   supabase.auth.onAuthStateChange((event, session) => {
@@ -2674,373 +2681,24 @@ document.addEventListener('DOMContentLoaded', () => {
   let uploadedImage = null;
 
   const drawPassportOnCanvas = (canvasId) => {
+    // Realistic passport renderer lives in passport-render.js (window.tnDrawPassport)
     const canvas = document.getElementById(canvasId);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    
-    const w = 600;
-    const h = 800;
-    
-    // Clear canvas
-    ctx.clearRect(0, 0, w, h);
-    
-    // 1. Draw Burgundy Cover
-    ctx.fillStyle = '#5A060C';
-    ctx.beginPath();
-    ctx.roundRect(0, 0, w, h, 24);
-    ctx.fill();
-    
-    // Page Dimensions
-    const pageW = 560;
-    const pageH = 365;
-    const pageBgColor = '#EDE8DC';
-    
-    // 2. Draw Top Page
-    ctx.fillStyle = pageBgColor;
-    ctx.beginPath();
-    ctx.roundRect(20, 20, pageW, pageH, [16, 16, 0, 0]);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    
-    // 3. Draw Bottom Page
-    ctx.fillStyle = pageBgColor;
-    ctx.beginPath();
-    ctx.roundRect(20, 415, pageW, pageH, [0, 0, 16, 16]);
-    ctx.fill();
-    ctx.stroke();
-    
-    // Helper to draw security waves
-    const drawWaves = (topY, bottomY) => {
-      ctx.strokeStyle = 'rgba(139, 131, 120, 0.11)';
-      ctx.lineWidth = 1.0;
-      for (let y = topY - 15; y < bottomY + 15; y += 12) {
-        ctx.beginPath();
-        for (let x = 20; x <= 580; x += 10) {
-          const waveY = y + Math.sin((x - 20) * 0.03) * 6 + Math.cos((x - 20) * 0.015) * 3;
-          if (x === 20) ctx.moveTo(x, waveY);
-          else ctx.lineTo(x, waveY);
-        }
-        ctx.stroke();
-      }
-    };
-    
-    // Clip security waves to Top Page
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(20, 20, pageW, pageH, [16, 16, 0, 0]);
-    ctx.clip();
-    drawWaves(20, 385);
-    ctx.restore();
-    
-    // Clip security waves to Bottom Page
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(20, 415, pageW, pageH, [0, 0, 16, 16]);
-    ctx.clip();
-    drawWaves(415, 780);
-    ctx.restore();
-    
-    // 4. Draw Crease and Shadows
-    let gradTop = ctx.createLinearGradient(0, 350, 0, 385);
-    gradTop.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    gradTop.addColorStop(1, 'rgba(0, 0, 0, 0.35)');
-    ctx.fillStyle = gradTop;
-    ctx.fillRect(20, 350, pageW, 35);
-
-    let gradBottom = ctx.createLinearGradient(0, 415, 0, 450);
-    gradBottom.addColorStop(0, 'rgba(0, 0, 0, 0.35)');
-    gradBottom.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = gradBottom;
-    ctx.fillRect(20, 415, pageW, 35);
-
-    let gradSpine = ctx.createLinearGradient(0, 385, 0, 415);
-    gradSpine.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
-    gradSpine.addColorStop(0.5, 'rgba(0, 0, 0, 0.85)');
-    gradSpine.addColorStop(1, 'rgba(0, 0, 0, 0.65)');
-    ctx.fillStyle = gradSpine;
-    ctx.fillRect(0, 385, w, 30);
-    
-    // 5. Draw Top Page Content
-    const sigInput = document.getElementById('passport-input-sig');
-    const nameInput = document.getElementById('passport-input-name');
-    const sigText = sigInput?.value || (nameInput?.value ? nameInput.value : 'Thirstyzoid');
-    
-    // Left vertical signature line
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(85, 60);
-    ctx.lineTo(85, 345);
-    ctx.stroke();
-
-    ctx.save();
-    ctx.translate(65, 202);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillStyle = '#000000';
-    ctx.font = 'italic 24px "Brush Script MT", "Apple Chancery", cursive, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(sigText, 0, 0);
-    ctx.restore();
-
-    // Right vertical title
-    ctx.save();
-    ctx.translate(505, 202);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillStyle = '#000000';
-    ctx.textAlign = 'center';
-    ctx.font = '900 28px "Kyrilla", sans-serif';
-    ctx.fillText("THIRSTYNALIA", 0, -8);
-    ctx.font = '700 13px "Kyrilla", sans-serif';
-    ctx.fillText("PASSPORT · LAGOS 2026", 0, 18);
-    ctx.restore();
-
-    // The 3 logos as an authentic passport security watermark on the top half
-    const drawWatermarkLogos = () => {
-      const l1 = new Image(); const l2 = new Image(); const l3 = new Image();
-      l1.src = 'images/ThirstyLOGO_2026.png';
-      l2.src = 'images/ThirstyLOGO_2026.png';
-      l3.src = 'images/ThirstyLOGO_2026.png';
-      
-      const drawNow = () => {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(20, 20, pageW, pageH, [16, 16, 0, 0]);
-        ctx.clip();
-        // Authentic semi-transparent security watermark styling
-        ctx.globalAlpha = 0.24;
-        ctx.filter = 'grayscale(100%) brightness(0.2) contrast(1.3)';
-        const y = 202;
-        const sz = 95;
-        if (l1.complete && l1.naturalWidth) ctx.drawImage(l1, 135, y - (sz * (l1.height/l1.width || 1))/2, sz, sz * (l1.height/l1.width || 1));
-        if (l2.complete && l2.naturalWidth) ctx.drawImage(l2, 255, y - (sz * (l2.height/l2.width || 1))/2, sz, sz * (l2.height/l2.width || 1));
-        if (l3.complete && l3.naturalWidth) ctx.drawImage(l3, 375, y - (sz * (l3.height/l3.width || 1))/2, sz, sz * (l3.height/l3.width || 1));
-        ctx.restore();
-      };
-      
-      if (l1.complete && l2.complete && l3.complete) {
-        drawNow();
-      } else {
-        let loaded = 0;
-        const check = () => { loaded++; if (loaded === 3) drawNow(); };
-        l1.onload = check; l2.onload = check; l3.onload = check;
-      }
-    };
-    drawWatermarkLogos();
-
-    // 6. Draw Bottom Page Content
-    // Left header
-    ctx.fillStyle = '#000000';
-    ctx.textAlign = 'left';
-    ctx.font = '900 22px "Kyrilla", sans-serif';
-    ctx.fillText("THIRSTYNALIA", 45, 452);
-    ctx.font = '700 11px "Kyrilla", sans-serif';
-    ctx.fillText("PASSPORT · 23 DEC · LEKKI", 45 + 5, 470);
-    
-    // Top right logo icon (strictly black & white)
-    const trLogo = new Image();
-    trLogo.src = 'images/ThirstyLOGO_2026.png';
-    const drawTrLogo = () => {
-      ctx.save();
-      ctx.globalAlpha = 0.85;
-      ctx.filter = 'grayscale(100%) brightness(0%)';
-      ctx.drawImage(trLogo, 510, 435, 30, 30 * (trLogo.height/trLogo.width || 1));
-      ctx.restore();
-    };
-    if (trLogo.complete && trLogo.naturalWidth) {
-      drawTrLogo();
-    } else {
-      trLogo.onload = drawTrLogo;
-    }
-
-    // Left photo (user uploaded profile)
-    const uPhotoX = 45;
-    const uPhotoY = 492;
-    const uPhotoW = 185;
-    const uPhotoH = 220;
-
-    if (uploadedImage) {
-      ctx.save();
-      ctx.filter = 'grayscale(100%)';
-      const imgW = uploadedImage.width;
-      const imgH = uploadedImage.height;
-      const aspect = uPhotoW / uPhotoH;
-      let srcW, srcH, srcX, srcY;
-      
-      if (imgW / imgH > aspect) {
-        srcH = imgH;
-        srcW = imgH * aspect;
-        srcX = (imgW - srcW) / 2;
-        srcY = 0;
-      } else {
-        srcW = imgW;
-        srcH = imgW / aspect;
-        srcX = 0;
-        srcY = (imgH - srcH) / 2;
-      }
-      ctx.drawImage(uploadedImage, srcX, srcY, srcW, srcH, uPhotoX, uPhotoY, uPhotoW, uPhotoH);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
-      ctx.fillRect(uPhotoX, uPhotoY, uPhotoW, uPhotoH);
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(uPhotoX, uPhotoY, uPhotoW, uPhotoH);
-
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
-      ctx.beginPath();
-      ctx.arc(uPhotoX + uPhotoW/2, uPhotoY + uPhotoH/3, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(uPhotoX + uPhotoW/2, uPhotoY + uPhotoH * 0.72, 52, 36, 0, Math.PI, 0);
-      ctx.fill();
-    }
-    
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(uPhotoX, uPhotoY, uPhotoW, uPhotoH);
-
-    // Right details table
-    const tblX = 245;
-    const tblY = 492;
-    const tblW = 300;
-    const tblH = 220;
-    const rowH = 55;
-
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(tblX, tblY, tblW, tblH);
-
-    for (let r = 1; r < 4; r++) {
-      ctx.beginPath();
-      ctx.moveTo(tblX, tblY + r * rowH);
-      ctx.lineTo(tblX + tblW, tblY + r * rowH);
-      ctx.stroke();
-    }
-
-    const nameVal = (nameInput?.value || 'THIRSTYZOID').toUpperCase();
-    const pobInput = document.getElementById('passport-input-pob');
-    const pobVal = (pobInput?.value || 'LAGOS').toUpperCase();
-    const genderInput = document.getElementById('passport-input-gender');
-    const genderVal = (genderInput?.value || 'F').toUpperCase();
-
-    const drawRowFull = (label, value, rx, ry, rw, isCursive = false) => {
-      ctx.fillStyle = '#1b4d3e';
-      ctx.textAlign = 'left';
-      ctx.font = 'italic 10px sans-serif';
-      ctx.fillText(label, rx + 8, ry + 15);
-
-      ctx.fillStyle = '#000000';
-      ctx.textAlign = 'center';
-      if (isCursive) {
-        ctx.font = 'italic 19px "Brush Script MT", "Apple Chancery", cursive, sans-serif';
-        ctx.fillText(value, rx + rw / 2, ry + 38);
-      } else {
-        ctx.font = '900 13px "Kyrilla", sans-serif';
-        ctx.fillText(value, rx + rw / 2, ry + 38);
-      }
-    };
-
-    drawRowFull("Name:", nameVal, tblX, tblY, tblW);
-    drawRowFull("Place of Thirst:", pobVal, tblX, tblY + rowH, tblW);
-    drawRowFull("Gender:", genderVal, tblX, tblY + 2 * rowH, tblW);
-    drawRowFull("Signature:", sigText, tblX, tblY + 3 * rowH, tblW, true);
-
-    // 7. Pure Native Canvas QR Code, Barcode & MRZ lines (0% CORS Taint Risk)
-    const drawPassportQRCode = () => {
-      const qrX = 472;
-      const qrY = 698;
-      const qrSize = 65;
-      const cleanHolderName = nameVal.replace(/[^A-Z0-9]/g, '') || 'GUEST';
-
-      ctx.save();
-      // Draw background box
-      ctx.fillStyle = '#E6E0D2';
-      ctx.beginPath();
-      ctx.roundRect(qrX - 5, qrY - 5, qrSize + 10, qrSize + 10, 6);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(90, 6, 12, 0.25)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // Native 21x21 QR Vector Matrix
-      const matrixSize = 21;
-      const cellSize = qrSize / matrixSize;
-      const qrMatrix = Array(matrixSize).fill(0).map(() => Array(matrixSize).fill(0));
-      
-      const setFinder = (startX, startY) => {
-        for (let r = 0; r < 7; r++) {
-          for (let c = 0; c < 7; c++) {
-            if (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) {
-              qrMatrix[startY + r][startX + c] = 1;
-            }
-          }
-        }
-      };
-
-      setFinder(0, 0); setFinder(14, 0); setFinder(0, 14);
-
-      let seed = 0;
-      for (let i = 0; i < nameVal.length; i++) seed += nameVal.charCodeAt(i);
-      const pseudoRandom = (idx) => ((seed * 9301 + idx * 49297) % 233280) / 233280.0;
-
-      let bitIdx = 0;
-      for (let r = 0; r < matrixSize; r++) {
-        for (let c = 0; c < matrixSize; c++) {
-          if ((r < 8 && c < 8) || (r < 8 && c >= 13) || (r >= 13 && c < 8)) continue;
-          if (r === 6 || c === 6) continue;
-          qrMatrix[r][c] = pseudoRandom(bitIdx++) > 0.45 ? 1 : 0;
-        }
-      }
-
-      ctx.fillStyle = '#3B0609';
-      for (let r = 0; r < matrixSize; r++) {
-        for (let c = 0; c < matrixSize; c++) {
-          if (qrMatrix[r][c] === 1) {
-            ctx.fillRect(qrX + c * cellSize, qrY + r * cellSize, cellSize + 0.2, cellSize + 0.2);
-          }
-        }
-      }
-
-      // Micro-label
-      ctx.font = 'bold 7px "Courier New", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#5A060C';
-      ctx.fillText("VERIFIED PASS", qrX + qrSize/2, qrY - 8);
-      ctx.restore();
-
-      // Draw MRZ & Barcode beside QR code (left of QR)
-      const bcX = 45;
-      const bcY = 724;
-      const bcW = 405;
-      const bcH = 16;
-
-      ctx.fillStyle = '#1A1A1A';
-      const pattern = [2,1,3,1,1,2,3,1,2,2,1,3,1,1,2,3,2,1,1,3,2,1,3,1,1,2,1,3,2,1,1,2,3,1,2,1,3,1,1,2,3,1,2,2,1,3,1,1,2,3,2,1,1,3,2,1,3,1,1,2,1,3,2,1,1,2,3,1,2,1,3,1,1,2];
-      let curX = bcX;
-      for (let i = 0; i < 80; i++) {
-        const barW = (pattern[i % pattern.length] || 1) * 1.4;
-        if (i % 2 === 0) {
-          ctx.fillRect(curX, bcY, barW, bcH);
-        }
-        curX += barW + 1;
-        if (curX > bcX + bcW) break;
-      }
-
-      const mrz1 = `P<TC999${cleanHolderName.padEnd(18, '<')}<<<<<<<<<<<<<<<<<<<<<<<<<`;
-      const mrz2 = `TC99920268F2608159<<<<<<<<<<<<<<<<<<<<<<<<<<<<<04`;
-
-      ctx.font = 'bold 9px "Courier New", monospace';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#222222';
-      ctx.fillText(mrz1.substring(0, 36), bcX, bcY + bcH + 12);
-      ctx.fillText(mrz2.substring(0, 36), bcX, bcY + bcH + 24);
-
-      ctx.restore();
-    };
-    drawPassportQRCode();
+    if (!canvas || typeof window.tnDrawPassport !== 'function') return;
+    const val = (id) => (document.getElementById(id)?.value || '').trim();
+    const desk = window.tnPassportData || {};
+    window.tnDrawPassport(canvas, {
+      name: val('passport-input-name') || desk.name || 'THIRSTYZOID',
+      place: val('passport-input-pob') || desk.place || 'LAGOS',
+      gender: val('passport-input-gender') || desk.gender || '',
+      signature: val('passport-input-sig') || desk.signature || val('passport-input-name') || 'Thirstyzoid',
+      id: desk.id || (val('passport-input-id') && val('passport-input-id') !== 'T999-XXXX' ? val('passport-input-id') : 'T999-XXXX'),
+      photo: uploadedImage || desk.photo || null,
+      stamps: desk.stamps || [{ slug: 'thirstynalia-2026', name: 'THIRSTYNALIA LAGOS 2026', starts_on: '2026-12-23', city: 'LAGOS', stamp_color: '#d80911', status: 'RSVP' }],
+      issued: desk.issued ? new Date(desk.issued) : new Date()
+    });
   };
+  window.addEventListener('tn-passport-assets', () => drawPassportOnCanvas('passport-canvas'));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawPassportOnCanvas('passport-canvas'));
 
 
 

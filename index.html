@@ -9,7 +9,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="images/favicon.png">
-  <link rel="stylesheet" href="style.css?v=20261130_tn26brand">
+  <link rel="stylesheet" href="style.css?v=20261201_pd">
   <script>
     // Force unregister any legacy service workers and clear cache storage on old devices
     if ('serviceWorker' in navigator) {
@@ -1795,6 +1795,82 @@
     </div>
   </dialog>
 
+
+  <!-- THIRSTY PASSPORT DESK (RSVP for members + new passports) -->
+  <dialog id="desk-modal" aria-labelledby="desk-title">
+    <div class="desk-card">
+      <button type="button" class="rsvp-close desk-close" id="desk-close" aria-label="Close">&times;</button>
+      <h3 class="desk-title" id="desk-title">★ THIRSTY PASSPORT DESK ★</h3>
+      <div class="desk-progress" aria-hidden="true"><span data-p="1"></span><span data-p="2"></span><span data-p="3"></span></div>
+
+      <!-- 1. Lookup -->
+      <form class="desk-step" data-step="lookup" novalidate>
+        <p class="desk-lead">Been to a Thirsty event before? Enter the <b>email</b> or <b>Thirsty ID</b> on your passport.<br>New here? Enter your email and we'll make you one.</p>
+        <div class="input-group"><label for="desk-ident">Email or Thirsty ID</label>
+          <input id="desk-ident" type="text" inputmode="email" autocomplete="email" placeholder="you@email.com or T999-1234" maxlength="120" required></div>
+        <p class="desk-error" role="alert"></p>
+        <button type="submit" class="desk-btn">CONTINUE</button>
+      </form>
+
+      <!-- 2a. Returning member: confirm email (ID lookups) -->
+      <form class="desk-step" data-step="confirm-email" novalidate hidden>
+        <p class="desk-lead"><b>Welcome back!</b> We found your passport. Enter the email it's registered to <span class="desk-hint"></span> and we'll send you a code.</p>
+        <div class="input-group"><label for="desk-email-confirm">Email on your passport</label>
+          <input id="desk-email-confirm" type="email" autocomplete="email" maxlength="120" required></div>
+        <p class="desk-error" role="alert"></p>
+        <button type="submit" class="desk-btn">SEND MY CODE</button>
+        <button type="button" class="desk-link" data-back>Use a different email or ID</button>
+      </form>
+
+      <!-- 2b. New passport -->
+      <form class="desk-step" data-step="new" novalidate hidden>
+        <p class="desk-lead"><b>No passport yet — let's make yours.</b> It's your RSVP and your entry pass for every Thirsty event.</p>
+        <label class="desk-photo" for="desk-photo-input">
+          <input id="desk-photo-input" type="file" accept="image/*" hidden>
+          <img alt="" class="desk-photo-img" hidden>
+          <span class="desk-photo-cta">📸<br>ADD A CLEAR<br>HEADSHOT</span>
+        </label>
+        <div class="desk-grid">
+          <div class="input-group"><label for="desk-name">Full name</label><input id="desk-name" type="text" autocomplete="name" maxlength="40" required></div>
+          <div class="input-group"><label for="desk-email">Email</label><input id="desk-email" type="email" autocomplete="email" maxlength="120" required></div>
+          <div class="input-group"><label for="desk-phone">Phone / WhatsApp</label><input id="desk-phone" type="tel" autocomplete="tel" placeholder="+234..." maxlength="25" required></div>
+          <div class="input-group"><label for="desk-city">Place of thirst (city)</label><input id="desk-city" type="text" placeholder="LAGOS" maxlength="20"></div>
+          <div class="input-group"><label for="desk-ig">Instagram (optional)</label><input id="desk-ig" type="text" placeholder="@handle" maxlength="40"></div>
+          <div class="input-group"><label for="desk-gender">Sex (optional)</label><input id="desk-gender" type="text" placeholder="M / F" maxlength="3"></div>
+        </div>
+        <p class="desk-error" role="alert"></p>
+        <button type="submit" class="desk-btn">SEND MY CODE</button>
+        <button type="button" class="desk-link" data-back>I already have a passport</button>
+      </form>
+
+      <!-- 3. Code -->
+      <form class="desk-step" data-step="code" novalidate hidden>
+        <p class="desk-lead">We sent a 6-digit code to <b class="desk-sent-to"></b>. Enter it below. You can also tap the link in that email.</p>
+        <div class="input-group"><label for="desk-code">6-digit code</label>
+          <input id="desk-code" class="desk-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required></div>
+        <p class="desk-error" role="alert"></p>
+        <button type="submit" class="desk-btn">VERIFY</button>
+        <button type="button" class="desk-link" data-resend disabled>Resend code</button>
+      </form>
+
+      <!-- 4. Passport + stamp -->
+      <div class="desk-step" data-step="passport" hidden>
+        <p class="desk-lead desk-passport-lead"></p>
+        <div class="desk-passport-wrap"><canvas id="desk-passport-canvas" width="600" height="800"></canvas><div class="desk-stamp-flash" aria-hidden="true"></div></div>
+        <div class="desk-stamp-form" hidden>
+          <div class="input-group"><label for="desk-stamp-phone">Phone / WhatsApp for event updates</label><input id="desk-stamp-phone" type="tel" placeholder="+234..." maxlength="25"></div>
+          <button type="button" class="desk-btn" id="desk-stamp-btn">★ STAMP ME IN FOR LAGOS 2026 ★</button>
+        </div>
+        <p class="desk-error" role="alert"></p>
+        <div class="desk-actions">
+          <button type="button" class="desk-btn desk-btn-black" id="desk-download">DOWNLOAD PASSPORT</button>
+          <button type="button" class="desk-link" id="desk-member-area">Member area</button>
+          <button type="button" class="desk-link" id="desk-signout">Not you? Sign out</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Shopping Cart Sidebar Drawer -->
   <div class="cart-sidebar" id="cart-sidebar">
     <div class="cart-header" style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
@@ -1997,7 +2073,9 @@
     </div>
   </div>
 
-  <script src="main.js?v=20261130_tn26brand"></script>
+  <script src="passport-render.js?v=20261201_pd"></script>
+  <script src="main.js?v=20261201_pd"></script>
+  <script src="passport-desk.js?v=20261201_pd"></script>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <script>AOS.init({ duration: 1000, once: true });</script>
 </body>
