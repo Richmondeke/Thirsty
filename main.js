@@ -2866,7 +2866,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const slug = pName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'member';
         setTimeout(() => {
           drawPassportOnCanvas('passport-canvas'); // second pass once logos have loaded
-          showPassportDownloadModal('PASSPORT READY', `Your THIRSTYNALIA 2026 passport is ready, ${pName.split(' ')[0]}. Download it and tag @wearthirsty.`, pCanvas.toDataURL('image/png'), `thirstynalia-2026-passport-${slug}.png`);
+          showPassportDownloadModal('PASSPORT READY', `Your THIRSTYNALIA 2026 passport is ready, ${pName.split(' ')[0]}. Download it and tag @thirstynalia.`, pCanvas.toDataURL('image/png'), `thirstynalia-2026-passport-${slug}.png`);
         }, 400);
         return;
       }

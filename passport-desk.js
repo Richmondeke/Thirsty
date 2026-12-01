@@ -321,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#desk-download').addEventListener('click', () => {
     const c = document.getElementById('desk-passport-canvas');
     const id = state.passport?.profile?.thirstyclub_id || 'passport';
-    if (window.showPassportDownloadModal) window.showPassportDownloadModal('PASSPORT READY', 'Download it, post it, and tag @wearthirsty.', c.toDataURL('image/png'), `thirsty-passport-${id}.png`);
+    if (window.showPassportDownloadModal) window.showPassportDownloadModal('PASSPORT READY', 'Download it, post it, and tag @thirstynalia.', c.toDataURL('image/png'), `thirsty-passport-${id}.png`);
   });
   $('#desk-member-area').addEventListener('click', () => { close(); window.tnOpenMemberArea && window.tnOpenMemberArea(); });
   $('#desk-signout').addEventListener('click', async () => {
