@@ -12,7 +12,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const $ = (sel, root = dlg) => root.querySelector(sel);
   const haptic = (p) => window.tnHaptic && window.tnHaptic(p);
-  const notify = (t, m, type) => window.showCustomNotify && window.showCustomNotify(t, m, type);
+  // While the desk is open, messages show inside it (a page-level card would sit behind the dialog)
+  const notify = (t, m, type) => {
+    if (dlg.open) { const el = dlg.querySelector('.desk-flash'); if (el) { el.innerHTML = `<b>${t}</b> ${m}`; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 6000); } return; }
+    window.showCustomNotify && window.showCustomNotify(t, m, type);
+  };
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const ID_RE = /^t999-?\d{4}$/i;
 

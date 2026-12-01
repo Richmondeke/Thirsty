@@ -7982,3 +7982,5 @@ footer.tn26-footer { background: #e6dccd !important; border-top: 0 !important; b
 @keyframes deskDoneStamp { 0% { opacity: 0; transform: scale(2.4) rotate(-30deg); } 65% { opacity: 1; transform: scale(.92) rotate(-10deg); } 100% { opacity: 1; transform: rotate(-12deg); } }
 .desk-done-lead { text-align: center; }
 .desk-card [hidden] { display: none !important; }
+.desk-flash { background: #060608; color: #f6e9d6; font-family: 'Oswald', sans-serif; font-weight: 500; padding: .6rem .8rem; border-left: 5px solid #f6c21b; margin: 0 0 1rem; line-height: 1.4; animation: deskIn .3s ease-out both; }
+.desk-flash b { color: #e09a28; letter-spacing: .06em; margin-right: .3em; }

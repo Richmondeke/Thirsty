@@ -5003,8 +5003,8 @@ window.hidePassportModal = () => {
   if (modal) modal.classList.remove('active');
 };
 
-// Bind modal dismiss triggers
-document.addEventListener('DOMContentLoaded', () => {
+// Bind modal dismiss triggers (runs now: this code already executes after DOMContentLoaded)
+(() => {
   const closeBtn = document.getElementById('custom-notify-close-btn');
   const dismissBtn = document.getElementById('custom-notify-dismiss-btn');
   const overlay = document.getElementById('custom-notification-overlay');
@@ -5031,7 +5031,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.target === pModal) hidePassportModal();
     });
   }
-});
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideCustomNotify(); hidePassportModal(); } });
+})();
 });
 
 
