@@ -98,7 +98,7 @@
   const drawStamp = (ctx, s, cx, cy, size, rnd) => {
     const color = s.stamp_color || '#d80911';
     const status = (s.status || 'RSVP').toUpperCase();
-    const label = status === 'CHECKED_IN' ? 'ADMITTED' : status === 'PAID' ? 'ENTRY PAID' : "RSVP'D";
+    const label = status === 'CHECKED_IN' ? 'ADMITTED' : status === 'PAID' ? 'ENTRY PAID' : status === 'VIP' ? 'VIP ACCESS' : status === 'CONFIRMED' ? 'CONFIRMED' : "RSVP'D";
     const shape = s.slug === 'thirstynalia-2026' ? 'circle' : ['rect', 'oval', 'circle'][Math.floor(rnd() * 3)];
     const off = document.createElement('canvas'); off.width = size * 2.4; off.height = size * 2.4;
     const o = off.getContext('2d'); const ox = off.width / 2, oy = off.height / 2;
@@ -112,7 +112,7 @@
       o.font = `700 ${Math.round(size * 0.17)}px Oswald, Arial Narrow, sans-serif`;
       textOnArc(o, `★ ${(s.city || 'LAGOS').toUpperCase()} ★`, ox, oy, size - 13, Math.PI / 2, false);
       o.font = `400 ${Math.round(size * 0.28)}px 'Alfa Slab One', Georgia, serif`;
-      o.fillText(s.slug === 'thirstynalia-2026' ? '9TH' : '999', ox, oy - size * 0.14);
+      o.fillText(s.slug === 'thirstynalia-2026' ? '9TH' : s.slug === 'thirstyclub-unrlsd' ? '333' : '999', ox, oy - size * 0.14);
       o.font = `700 ${Math.round(size * 0.17)}px Oswald, Arial Narrow, sans-serif`;
       o.fillText(fmtDate(s.starts_on), ox, oy + size * 0.13);
       o.fillText(label, ox, oy + size * 0.34);

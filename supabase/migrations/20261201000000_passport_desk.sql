@@ -67,20 +67,11 @@ on conflict (slug) do update set name = excluded.name, short_name = excluded.sho
   venue = excluded.venue, is_current = true;
 update public.events set is_current = false where slug <> 'thirstynalia-2026';
 
--- Past editions, derived from the dates already in tickets (rename later in the Table editor if needed)
-insert into public.events (slug, name, short_name, starts_on, stamp_color)
-select distinct
-  'thirsty-' || to_char(t.event_date, 'YYYY-MM-DD'),
-  case t.event_date
-    when date '2026-06-14' then 'THIRSTYCLUB999 LAUNCH'
-    when date '2026-08-15' then 'THIRSTYCLUB × UNRLSD'
-    else 'THIRSTY CLUB · ' || to_char(t.event_date, 'DD MON YYYY')
-  end,
-  upper(to_char(t.event_date, 'MON YYYY')),
-  t.event_date,
-  case t.event_date when date '2026-08-15' then '#141210' else '#1f4fa8' end
-from public.tickets t
-where t.event_date < date '2026-12-01'
+-- Past editions. Every legacy ticket carries the default date 2026-06-14, so editions are
+-- told apart by when the ticket was created (two clear sign-up waves in the data).
+insert into public.events (slug, name, short_name, starts_on, venue, city, stamp_color) values
+  ('thirstyclub999-launch', 'THIRSTYCLUB999 LAUNCH', 'LAUNCH', '2026-06-14', null, 'LAGOS', '#1f4fa8'),
+  ('thirstyclub-unrlsd', 'THIRSTYCLUB × UNRLSD', 'UNRLSD', '2026-08-15', null, 'ABUJA', '#141210')
 on conflict (slug) do nothing;
 
 -- ---------- 3. Attendance (stamps) ----------
@@ -88,7 +79,7 @@ create table if not exists public.event_attendance (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users on delete cascade,
   event_id uuid not null references public.events on delete cascade,
-  status text not null default 'RSVP' check (status in ('RSVP', 'PAID', 'CHECKED_IN', 'CANCELLED')),
+  status text not null default 'RSVP' check (status in ('RSVP', 'CONFIRMED', 'VIP', 'PAID', 'CHECKED_IN', 'CANCELLED')),
   source text not null default 'website',
   created_at timestamptz not null default now(),
   unique (user_id, event_id)
@@ -102,19 +93,21 @@ create policy "Admins manage stamps" on public.event_attendance for all to authe
   using (public.tn_is_admin()) with check (public.tn_is_admin());
 grant select on public.event_attendance to authenticated;
 
--- Backfill stamps from past tickets (created before this edition)
+-- Backfill stamps from legacy tickets: launch window (to 14 Jun) and UNRLSD window (15 Jun – 16 Aug).
+-- Best status per member per edition: VIP > ACTIVE (confirmed) > PENDING (RSVP).
 insert into public.event_attendance (user_id, event_id, status, source, created_at)
-select t.user_id, e.id,
-  case
-    when coalesce((p.socials ->> 'checked_in')::boolean, false) then 'CHECKED_IN'
-    when upper(t.status) in ('VIP', 'PAID', 'CONFIRMED', 'ACTIVE') then 'PAID'
-    else 'RSVP'
-  end,
-  'backfill', t.created_at
-from public.tickets t
-join public.events e on e.slug = 'thirsty-' || to_char(t.event_date, 'YYYY-MM-DD')
-left join public.profiles p on p.id = t.user_id
-where t.event_date < date '2026-12-01'
+select x.user_id, e.id, x.status, 'backfill', x.first_at
+from (
+  select t.user_id,
+    case when t.created_at < timestamptz '2026-06-15 00:00+01' then 'thirstyclub999-launch' else 'thirstyclub-unrlsd' end as slug,
+    case max(case upper(t.status) when 'VIP' then 3 when 'ACTIVE' then 2 else 1 end)
+      when 3 then 'VIP' when 2 then 'CONFIRMED' else 'RSVP' end as status,
+    min(t.created_at) as first_at
+  from public.tickets t
+  where t.created_at < timestamptz '2026-08-17 00:00+01'
+  group by 1, 2
+) x
+join public.events e on e.slug = x.slug
 on conflict (user_id, event_id) do nothing;
 
 -- New sign-ups: their auto ticket belongs to this edition, not the June default
