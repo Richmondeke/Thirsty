@@ -181,6 +181,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
     busy(btn, false);
+    if (error && /rate|limit|security purposes|sending|smtp|email/i.test(error.message) && !/invalid/i.test(error.message)) {
+      // Email sending is throttled: never lose the RSVP — save it to the list and finish
+      return fallbackRsvp(fromStep);
+    }
     if (error) {
       const m = /rate|limit|security purposes/i.test(error.message) ? 'Too many codes requested. Wait a minute and try again.'
         : /not allowed|signups/i.test(error.message) ? 'New passports are paused right now. Please try again shortly.'
@@ -192,6 +196,22 @@ document.addEventListener('DOMContentLoaded', () => {
     state.resendAt = Date.now() + 45000; armResend();
     show('code');
     haptic(15);
+  }
+  async function fallbackRsvp(fromStep) {
+    const d = state.newDetails || {};
+    let phone = d.phone;
+    if (!phone) {
+      phone = (window.prompt('Codes are busy right now. Enter your phone / WhatsApp and we\'ll save your RSVP:') || '').trim();
+      if (phone.length < 5) return err(fromStep, 'Codes are busy right now. Please try again in a few minutes.');
+    }
+    const row = {
+      full_name: (d.name || state.email.split('@')[0]).slice(0, 80), email: state.email, phone: phone.slice(0, 25),
+      instagram: d.ig || null, city: d.city || null, event: 'THIRSTYNALIA 2026', source: 'desk-fallback'
+    };
+    const { error } = await sb.from('rsvps').insert(row);
+    if (error && error.code !== '23505') return err(fromStep, 'Could not save your RSVP. Please try again in a moment.');
+    close();
+    notify("YOU'RE ON THE LIST", `RSVP saved for THIRSTYNALIA Lagos 2026. ${state.mode === 'new' ? 'We\'ll email you to finish your Thirsty Passport.' : 'Your passport stamp will be added shortly.'}`, 'success');
   }
   resendBtn.addEventListener('click', () => sendCode(resendBtn, 'code'));
   $('#desk-code').addEventListener('input', (e) => {
