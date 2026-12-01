@@ -16,11 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const ID_RE = /^t999-?\d{4}$/i;
 
-  const state = { mode: null, email: '', hint: '', photoBlob: null, photoImg: null, newDetails: null, passport: null, resendAt: 0 };
+  const state = { mode: null, email: '', ident: '', via: '', hint: '', photoBlob: null, photoImg: null, newDetails: null, passport: null, resendAt: 0 };
 
   // ---------- step navigation ----------
   const steps = Array.from(dlg.querySelectorAll('.desk-step'));
-  const progressFor = { lookup: 1, 'confirm-email': 2, new: 2, code: 2, passport: 3 };
+  const progressFor = { lookup: 1, quick: 2, 'confirm-email': 2, new: 2, code: 2, notice: 2, passport: 3, done: 3 };
   const show = (name) => {
     steps.forEach((s) => { s.hidden = s.dataset.step !== name; });
     dlg.querySelectorAll('.desk-progress span').forEach((sp) => sp.classList.toggle('on', +sp.dataset.p <= (progressFor[name] || 1)));
@@ -97,17 +97,72 @@ document.addEventListener('DOMContentLoaded', () => {
     busy(btn, false);
     if (error) return err('lookup', 'Could not check right now. Please try again in a moment.');
     if (data.found) {
-      state.mode = 'returning'; state.hint = data.hint || '';
-      if (data.via === 'email') { state.email = ident.toLowerCase(); return sendCode(btn, 'lookup'); }
-      $('.desk-hint', $('[data-step="confirm-email"]')).textContent = state.hint ? `(${state.hint})` : '';
-      $('#desk-email-confirm').value = '';
-      return show('confirm-email');
+      state.mode = 'returning'; state.hint = data.hint || ''; state.ident = ident; state.via = data.via;
+      state.email = data.via === 'email' ? ident.toLowerCase() : '';
+      $('.desk-hint', $('[data-step="quick"]')).textContent = state.hint ? `(${state.hint})` : '';
+      return show('quick');
     }
     if (data.via === 'id') return err('lookup', "We couldn't find that Thirsty ID. Check it, or use your email instead.");
     state.mode = 'new';
     $('#desk-email').value = ident.toLowerCase();
     show('new');
   });
+
+  // ---------- custom in-desk notices (no browser pop-ups) ----------
+  const notice = (html, { field = null, ok = 'OK', onOk = null } = {}) => new Promise((resolve) => {
+    $('.desk-notice-lead').innerHTML = html;
+    const wrap = $('.desk-notice-field'); const inp = $('#desk-notice-input');
+    wrap.hidden = !field; inp.value = '';
+    if (field) { $('label', wrap).textContent = field; }
+    const btn = $('#desk-notice-ok'); btn.textContent = ok;
+    btn.onclick = async () => {
+      const v = inp.value.trim();
+      if (field && v.length < 5) { err('notice', `Enter your ${field.toLowerCase()}.`); return; }
+      if (onOk) { const keep = await onOk(v); if (keep === false) return; }
+      resolve(v);
+    };
+    show('notice');
+  });
+  const done = (html) => { $('.desk-done-lead').innerHTML = html; show('done'); haptic([30, 60, 30, 60, 120]); };
+  $('#desk-done-close').addEventListener('click', close);
+
+  // Save to the RSVP list (no account or code needed)
+  const saveRsvp = async (row) => {
+    const { error } = await sb.from('rsvps').insert({ event: 'THIRSTYNALIA 2026', ...row });
+    return !error || error.code === '23505';
+  };
+
+  // ---------- 2q. returning member quick RSVP ----------
+  $('[data-step="quick"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('#desk-quick-name').value.trim(); const phone = $('#desk-quick-phone').value.trim();
+    if (!name || phone.length < 5) return err('quick', 'Add your name and phone / WhatsApp number.');
+    let email = state.email;
+    if (!email) {
+      // Thirsty ID lookup: need the email on the passport to file the RSVP
+      email = await notice(`To file your RSVP, enter the email on your passport ${state.hint ? `(${state.hint})` : ''}.`, { field: 'Email on your passport', ok: 'CONTINUE', onOk: (v) => {
+        if (!EMAIL_RE.test(v)) { err('notice', 'Enter a valid email.'); return false; }
+        if (state.hint) { const [hl, hd] = state.hint.split('@'); const [el, ed] = v.toLowerCase().split('@');
+          if (ed !== hd || !el.startsWith(hl.replace(/•/g, '').slice(0, 2))) { err('notice', `That doesn't match the email on this passport (${state.hint}).`); return false; } }
+        return true;
+      } });
+      email = email.toLowerCase(); state.email = email;
+    }
+    const btn = e.submitter || $('[data-step="quick"] .desk-btn');
+    busy(btn, true, 'SAVING...');
+    const ok = await saveRsvp({ full_name: name.slice(0, 80), email, phone: phone.slice(0, 25), source: 'member' });
+    busy(btn, false);
+    if (!ok) return err('quick', 'Could not save your RSVP. Please try again in a moment.');
+    done(`<b>You're on the list, ${name.split(' ')[0]}!</b> Your THIRSTYNALIA Lagos 2026 stamp goes on your Thirsty Passport. Want to see it now? We'll email you a code.`);
+  });
+  dlg.querySelectorAll('[data-want-passport]').forEach((b) => b.addEventListener('click', async () => {
+    if (!state.email) {
+      $('.desk-hint', $('[data-step="confirm-email"]')).textContent = state.hint ? `(${state.hint})` : '';
+      $('#desk-email-confirm').value = '';
+      return show('confirm-email');
+    }
+    sendCode(b, steps.find((s) => !s.hidden)?.dataset.step || 'quick');
+  }));
 
   // ---------- 2a. confirm email for ID lookups ----------
   $('[data-step="confirm-email"]').addEventListener('submit', async (e) => {
@@ -199,19 +254,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function fallbackRsvp(fromStep) {
     const d = state.newDetails || {};
-    let phone = d.phone;
-    if (!phone) {
-      phone = (window.prompt('Codes are busy right now. Enter your phone / WhatsApp and we\'ll save your RSVP:') || '').trim();
-      if (phone.length < 5) return err(fromStep, 'Codes are busy right now. Please try again in a few minutes.');
+    if (state.mode === 'returning' && !d.phone) {
+      // they already RSVP'd (or can) via the no-code path; just explain
+      return notice('<b>Codes are busy right now.</b> Your RSVP doesn\'t need one. Go back and tap <b>RSVP me</b>, then check back later to see your full passport.', { ok: 'GOT IT', onOk: () => { show(state.ident ? 'quick' : 'lookup'); return false; } });
     }
-    const row = {
-      full_name: (d.name || state.email.split('@')[0]).slice(0, 80), email: state.email, phone: phone.slice(0, 25),
-      instagram: d.ig || null, city: d.city || null, event: 'THIRSTYNALIA 2026', source: 'desk-fallback'
-    };
-    const { error } = await sb.from('rsvps').insert(row);
-    if (error && error.code !== '23505') return err(fromStep, 'Could not save your RSVP. Please try again in a moment.');
-    close();
-    notify("YOU'RE ON THE LIST", `RSVP saved for THIRSTYNALIA Lagos 2026. ${state.mode === 'new' ? 'We\'ll email you to finish your Thirsty Passport.' : 'Your passport stamp will be added shortly.'}`, 'success');
+    const ok = await saveRsvp({ full_name: (d.name || state.email.split('@')[0]).slice(0, 80), email: state.email, phone: (d.phone || 'n/a').slice(0, 25),
+      instagram: d.ig || null, city: d.city || null, source: 'desk-fallback' });
+    if (!ok) return err(fromStep, 'Could not save your RSVP. Please try again in a moment.');
+    done(`<b>You're on the list${d.name ? ', ' + d.name.split(' ')[0] : ''}!</b> Codes are busy right now, so we've saved your RSVP for THIRSTYNALIA Lagos 2026. We'll email you to finish your Thirsty Passport.`);
   }
   resendBtn.addEventListener('click', () => sendCode(resendBtn, 'code'));
   $('#desk-code').addEventListener('input', (e) => {

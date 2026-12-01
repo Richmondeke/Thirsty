@@ -9,7 +9,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="images/favicon.png">
-  <link rel="stylesheet" href="style.css?v=20261201_pd">
+  <link rel="stylesheet" href="style.css?v=20261201_pd5">
   <script>
     // Force unregister any legacy service workers and clear cache storage on old devices
     if ('serviceWorker' in navigator) {
@@ -1812,6 +1812,34 @@
         <button type="submit" class="desk-btn">CONTINUE</button>
       </form>
 
+      <!-- 2q. Returning member: quick RSVP, no code -->
+      <form class="desk-step" data-step="quick" novalidate hidden>
+        <p class="desk-lead"><b>Welcome back!</b> We found your Thirsty Passport <span class="desk-hint"></span>. Add your name and number to RSVP for <b>THIRSTYNALIA Lagos 2026</b>. No code needed.</p>
+        <div class="input-group"><label for="desk-quick-name">Your name</label><input id="desk-quick-name" type="text" autocomplete="name" maxlength="80" required></div>
+        <div class="input-group"><label for="desk-quick-phone">Phone / WhatsApp</label><input id="desk-quick-phone" type="tel" autocomplete="tel" placeholder="+234..." maxlength="25" required></div>
+        <p class="desk-error" role="alert"></p>
+        <button type="submit" class="desk-btn">★ RSVP ME FOR LAGOS 2026 ★</button>
+        <button type="button" class="desk-link" data-want-passport>See &amp; download my full passport (we'll email a code)</button>
+        <button type="button" class="desk-link" data-back>Not me? Use a different email or ID</button>
+      </form>
+
+      <!-- Done: RSVP saved (no code path / email fallback) -->
+      <div class="desk-step" data-step="done" hidden>
+        <div class="desk-done-stamp" aria-hidden="true"><span>RSVP'D</span><small>LAGOS · 23.12.26</small></div>
+        <p class="desk-lead desk-done-lead"></p>
+        <button type="button" class="desk-btn desk-btn-black" data-want-passport>SEE MY FULL PASSPORT</button>
+        <button type="button" class="desk-link" id="desk-done-close">Done</button>
+      </div>
+
+      <!-- Notice: custom in-desk message (replaces browser alerts) -->
+      <div class="desk-step" data-step="notice" hidden>
+        <p class="desk-lead desk-notice-lead"></p>
+        <div class="input-group desk-notice-field" hidden><label for="desk-notice-input"></label><input id="desk-notice-input" type="tel" maxlength="25"></div>
+        <p class="desk-error" role="alert"></p>
+        <button type="button" class="desk-btn" id="desk-notice-ok">OK</button>
+        <button type="button" class="desk-link" data-back>Back</button>
+      </div>
+
       <!-- 2a. Returning member: confirm email (ID lookups) -->
       <form class="desk-step" data-step="confirm-email" novalidate hidden>
         <p class="desk-lead"><b>Welcome back!</b> We found your passport. Enter the email it's registered to <span class="desk-hint"></span> and we'll send you a code.</p>
@@ -2074,8 +2102,8 @@
   </div>
 
   <script src="passport-render.js?v=20261201_pd2"></script>
-  <script src="main.js?v=20261201_pd"></script>
-  <script src="passport-desk.js?v=20261201_pd3"></script>
+  <script src="main.js?v=20261201_pd4"></script>
+  <script src="passport-desk.js?v=20261201_pd4"></script>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <script>AOS.init({ duration: 1000, once: true });</script>
 </body>

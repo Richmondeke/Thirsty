@@ -7974,3 +7974,11 @@ footer.tn26-footer { background: #e6dccd !important; border-top: 0 !important; b
 @keyframes deskIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @media (max-width: 420px) { .desk-grid { grid-template-columns: 1fr; } .desk-card { padding: 1.1rem 1rem 1.3rem; } }
 @media (prefers-reduced-motion: reduce) { .desk-step.desk-in, .desk-stamp-flash.go, .desk-passport-wrap canvas { animation: none !important; } }
+
+/* Desk: done stamp */
+.desk-done-stamp { width: 150px; height: 150px; margin: .4rem auto 1.1rem; border: 5px double #d80911; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #d80911; transform: rotate(-12deg); animation: deskDoneStamp .6s cubic-bezier(.2,.9,.3,1.3) both; box-shadow: inset 0 0 0 6px #ece0d0, inset 0 0 0 8px rgba(216,9,17,.5); }
+.desk-done-stamp span { font-family: 'Alfa Slab One', serif; font-size: 2rem; line-height: 1; }
+.desk-done-stamp small { font-family: 'Oswald', sans-serif; font-weight: 700; letter-spacing: .14em; font-size: .72rem; margin-top: .3rem; }
+@keyframes deskDoneStamp { 0% { opacity: 0; transform: scale(2.4) rotate(-30deg); } 65% { opacity: 1; transform: scale(.92) rotate(-10deg); } 100% { opacity: 1; transform: rotate(-12deg); } }
+.desk-done-lead { text-align: center; }
+.desk-card [hidden] { display: none !important; }

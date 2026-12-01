@@ -5077,3 +5077,21 @@ document.addEventListener('DOMContentLoaded', () => {
   mids.forEach((m) => io.observe(m));
   names.forEach((n) => io.observe(n));
 })();
+
+// ==========================================
+// Branded alerts: every alert() on the site uses the poster-styled notification card
+// ==========================================
+(() => {
+  const nativeAlert = window.alert.bind(window);
+  window.alert = (message) => {
+    const msg = String(message ?? '');
+    if (typeof window.showCustomNotify !== 'function') return nativeAlert(msg);
+    const lines = msg.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    const isError = /error|invalid|failed|not |empty|please enter|taken|✗/i.test(lines[0] || '');
+    const isWin = /success|confirmed|🎉|unlocked|completed|accomplished|matched|active/i.test(lines[0] || '');
+    let title = isError ? 'HOLD UP' : isWin ? 'NICE ONE' : 'HEADS UP';
+    let body = msg;
+    if (lines.length > 1 && lines[0].length <= 40) { title = lines[0].replace(/[!.:]+$/, '').toUpperCase(); body = lines.slice(1).join(' '); }
+    window.showCustomNotify(title, body, isError ? 'error' : isWin ? 'success' : 'warning');
+  };
+})();
