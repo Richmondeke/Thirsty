@@ -1665,7 +1665,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bountiesData = [
     { id: 'follow_twitter', title: "Follow ThirstyClub on X", desc: "Keep updated with digital passport releases and live event slots.", points: 150 },
     { id: 'join_discord', title: "Join Club Discord Server", desc: "Connect with verified members in cyber-lounge voice rooms.", points: 200 },
-    { id: 'post_instagram', title: "Share Passport on Instagram Story", desc: "Share your passport design & tag @ThirstyClub999.", points: 300 },
+    { id: 'post_instagram', title: "Share Passport on Instagram Story", desc: "Share your passport design & tag @thirstynalia.", points: 300 },
     { id: 'add_wallet', title: "Add Pass to Google/Apple Wallet", desc: "Download the pkpass check-in file to your phone wallet.", points: 100 }
   ];
 
