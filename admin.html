@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>THIRSTYNALIA 2026 · Admin</title>
+  <style>
+    @font-face { font-family: 'Alfa Slab One'; src: url('fonts/alfa-slab-one-latin-400-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+    @font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+    :root { --red: #d80911; --yellow: #f6c21b; --gold: #e09a28; --cream: #ece0d0; --ink: #060608; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e6dccd; color: var(--ink); font-family: 'Oswald', Arial, sans-serif; }
+    header { background: var(--red); border-bottom: 5px solid var(--yellow); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    header h1 { margin: 0; font-family: 'Alfa Slab One', serif; font-weight: 400; color: var(--yellow); font-size: clamp(20px, 4vw, 30px); text-shadow: 2px 2px 0 var(--ink); }
+    header .who { color: var(--cream); font-weight: 500; font-size: 14px; }
+    main { max-width: 1200px; margin: 0 auto; padding: 18px; }
+    .card { background: var(--cream); border: 3px solid var(--ink); border-radius: 6px; box-shadow: 6px 6px 0 var(--ink); padding: 18px; }
+    .login { max-width: 420px; margin: 8vh auto; }
+    .login h2, .bar { display: inline-block; background: var(--ink); color: var(--gold); padding: 6px 12px; letter-spacing: .06em; font-size: 16px; margin: 0 0 14px; }
+    label { display: block; font-weight: 700; letter-spacing: .12em; font-size: 12px; margin: 10px 0 5px; }
+    input, select { width: 100%; padding: 11px 12px; border: 2.5px solid var(--ink); border-radius: 4px; background: #fffaf2; font: 500 16px 'Oswald', sans-serif; }
+    button { font: 700 15px 'Oswald', sans-serif; letter-spacing: .1em; cursor: pointer; border-radius: 4px; }
+    .btn { background: var(--red); color: var(--cream); border: 3px solid var(--yellow); box-shadow: 0 0 0 3px var(--red), 4px 4px 0 3px var(--ink); padding: 12px 18px; margin-top: 16px; width: 100%; }
+    .btn-sm { background: var(--ink); color: var(--gold); border: 2px solid var(--ink); padding: 8px 12px; }
+    .err { color: var(--red); font-weight: 700; min-height: 1.2em; margin-top: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat { background: var(--ink); color: var(--cream); border-radius: 6px; padding: 14px; border-bottom: 5px solid var(--red); }
+    .stat b { display: block; font-family: 'Alfa Slab One', serif; font-weight: 400; color: var(--yellow); font-size: 34px; line-height: 1.1; }
+    .stat span { font-size: 12px; letter-spacing: .14em; }
+    .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .tools input { max-width: 320px; } .tools select { max-width: 200px; }
+    .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; letter-spacing: .1em; }
+    .live i { width: 10px; height: 10px; border-radius: 50%; background: #1fae4b; animation: pulse 1.6s infinite; }
+    @keyframes pulse { 50% { opacity: .3; } }
+    .tablewrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fffaf2; }
+    th { background: var(--ink); color: var(--gold); text-align: left; padding: 9px 10px; letter-spacing: .08em; font-size: 12px; position: sticky; top: 0; }
+    td { padding: 8px 10px; border-bottom: 1px solid rgba(6,6,8,.12); vertical-align: middle; white-space: nowrap; }
+    tr.fresh td { background: #fff3c4; transition: background 2s; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 11px; letter-spacing: .08em; font-weight: 700; }
+    .t-new { background: #1f4fa8; color: #fff; } .t-member { background: var(--red); color: #fff; } .t-other { background: #777; color: #fff; }
+    .ph { width: 34px; height: 42px; object-fit: cover; border-radius: 3px; border: 1.5px solid var(--ink); background: #ddd; display: block; }
+    .muted { opacity: .6; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>THIRSTYNALIA 2026 · ADMIN</h1>
+    <div class="who" id="who"></div>
+  </header>
+
+  <main>
+    <!-- Login -->
+    <section class="card login" id="login-view">
+      <h2>★ ADMIN LOGIN ★</h2>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button class="btn" type="submit">LOG IN</button>
+        <p class="err" id="login-err"></p>
+      </form>
+      <button class="btn-sm" id="forgot" type="button" style="margin-top:6px">Forgot password? Email me a reset link</button>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dash-view" class="hidden">
+      <div class="stats">
+        <div class="stat"><b id="s-total">0</b><span>TOTAL RSVPS</span></div>
+        <div class="stat"><b id="s-today">0</b><span>RSVPS TODAY</span></div>
+        <div class="stat"><b id="s-new">0</b><span>NEW PASSPORTS</span></div>
+        <div class="stat"><b id="s-member">0</b><span>RETURNING MEMBERS</span></div>
+        <div class="stat"><b id="s-photos">0</b><span>WITH PHOTO</span></div>
+        <div class="stat"><b id="s-passports">0</b><span>PASSPORTS IN DATABASE</span></div>
+      </div>
+      <div class="card">
+        <div class="tools">
+          <span class="bar" style="margin:0">★ RSVPS · LAGOS 2026 ★</span>
+          <input id="q" type="search" placeholder="Search name, email, phone, city…">
+          <select id="f"><option value="">All</option><option value="new">New passports</option><option value="member">Returning members</option></select>
+          <button class="btn-sm" id="csv" type="button">EXPORT CSV</button>
+          <span class="live"><i></i> LIVE · <span id="updated">—</span></span>
+          <button class="btn-sm" id="logout" type="button" style="margin-left:auto">LOG OUT</button>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th></th><th>TIME</th><th>NAME</th><th>EMAIL</th><th>PHONE</th><th>CITY</th><th>TYPE</th><th>INSTAGRAM</th></tr></thead>
+            <tbody id="rows"><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const sb = window.supabase.createClient('https://qnzszxukvugigprimlwi.supabase.co', 'sb_publishable_syk64tdKksD56BZDt7FmZA_0KgZ581e', { auth: { storageKey: 'tn-admin-auth' } });
+    const $ = (id) => document.getElementById(id);
+    let all = []; let seen = new Set(); let timer = null;
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const kind = (s) => s === 'new' || s === 'desk-fallback' ? 'new' : (s === 'member' || s === 'quick' || s === 'passport') ? 'member' : 'other';
+    const when = (t) => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' });
+
+    async function isAdmin() {
+      const { data, error } = await sb.rpc('tn_is_admin');
+      return !error && data === true;
+    }
+    async function showDash(user) {
+      if (!(await isAdmin())) {
+        await sb.auth.signOut();
+        $('login-err').textContent = 'This account is not an admin.';
+        return;
+      }
+      $('who').textContent = user.email;
+      $('login-view').classList.add('hidden'); $('dash-view').classList.remove('hidden');
+      await load(); clearInterval(timer); timer = setInterval(load, 15000);
+    }
+    async function load() {
+      const { data, error } = await sb.from('rsvps').select('id, created_at, full_name, email, phone, city, instagram, source, photo_url, user_id')
+        .eq('event', 'THIRSTYNALIA 2026').order('created_at', { ascending: false }).limit(5000);
+      if (error) { $('rows').innerHTML = `<tr><td colspan="8">Could not load RSVPs: ${esc(error.message)}</td></tr>`; return; }
+      const first = seen.size === 0;
+      data.forEach((r) => r._fresh = !first && !seen.has(r.id));
+      data.forEach((r) => seen.add(r.id));
+      all = data;
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+      $('s-total').textContent = data.length;
+      $('s-today').textContent = data.filter((r) => new Date(r.created_at).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }) === today).length;
+      $('s-new').textContent = data.filter((r) => kind(r.source) === 'new').length;
+      $('s-member').textContent = data.filter((r) => kind(r.source) === 'member').length;
+      $('s-photos').textContent = data.filter((r) => r.photo_url).length;
+      const { count } = await sb.from('event_attendance').select('id', { count: 'exact', head: true });
+      $('updated').textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos' });
+      const pc = await sb.rpc('tn_admin_counts');
+      if (!pc.error && pc.data) $('s-passports').textContent = pc.data.passports;
+      render();
+    }
+    function render() {
+      const q = $('q').value.trim().toLowerCase(); const f = $('f').value;
+      const rows = all.filter((r) => (!f || kind(r.source) === f) &&
+        (!q || [r.full_name, r.email, r.phone, r.city, r.instagram].some((v) => String(v || '').toLowerCase().includes(q))));
+      $('rows').innerHTML = rows.length ? rows.map((r) => {
+        const k = kind(r.source);
+        return `<tr class="${r._fresh ? 'fresh' : ''}">
+          <td>${r.photo_url ? `<img class="ph" src="${esc(r.photo_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}</td>
+          <td>${when(r.created_at)}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.email)}</td>
+          <td>${r.phone === 'not given' ? '<span class="muted">—</span>' : esc(r.phone)}</td><td>${esc(r.city || '')}</td>
+          <td><span class="tag t-${k}">${k === 'new' ? 'NEW' : k === 'member' ? 'RETURNING' : esc(r.source)}</span></td>
+          <td>${r.instagram ? '@' + esc(r.instagram) : ''}</td></tr>`;
+      }).join('') : '<tr><td colspan="8" class="muted">No RSVPs match.</td></tr>';
+    }
+    $('q').addEventListener('input', render); $('f').addEventListener('change', render);
+    $('csv').addEventListener('click', () => {
+      const head = ['time', 'name', 'email', 'phone', 'city', 'type', 'instagram', 'photo_url'];
+      const lines = [head.join(',')].concat(all.map((r) => [new Date(r.created_at).toISOString(), r.full_name, r.email, r.phone, r.city, kind(r.source), r.instagram, r.photo_url]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+      a.download = `thirstynalia-2026-rsvps-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    });
+    $('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault(); $('login-err').textContent = '';
+      const { data, error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+      if (error) { $('login-err').textContent = 'Wrong email or password.'; return; }
+      showDash(data.user);
+    });
+    $('forgot').addEventListener('click', async () => {
+      const email = $('email').value.trim();
+      if (!email) { $('login-err').textContent = 'Type your email above first.'; return; }
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/admin' });
+      $('login-err').textContent = error ? 'Could not send the reset email: ' + error.message : 'Reset link sent. Check your inbox.';
+    });
+    $('logout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+
+    // Password recovery link lands here: let the admin set a new password
+    sb.auth.onAuthStateChange(async (event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        const pw = prompt('Set a new admin password (min 8 characters):');
+        if (pw && pw.length >= 8) { const { error } = await sb.auth.updateUser({ password: pw }); alert(error ? error.message : 'Password updated.'); }
+      }
+    });
+    sb.auth.getSession().then(({ data }) => { if (data.session) showDash(data.session.user); });
+  </script>
+</body>
+</html>

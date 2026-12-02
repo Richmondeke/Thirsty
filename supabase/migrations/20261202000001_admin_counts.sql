@@ -1,0 +1,1 @@
+-- Applied via Supabase MCP on 2026-12-02 ("admin_counts"): tn_admin_counts() admin-only counters for /admin.
