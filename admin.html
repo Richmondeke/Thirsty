@@ -119,11 +119,18 @@
       }
       $('who').textContent = user.email;
       $('login-view').classList.add('hidden'); $('dash-view').classList.remove('hidden');
-      await load(); clearInterval(timer); timer = setInterval(load, 15000);
+      await load(); clearInterval(timer); timer = setInterval(load, 30000);
     }
     async function load() {
-      const { data, error } = await sb.from('rsvps').select('id, created_at, full_name, email, phone, city, instagram, source, photo_url, user_id')
-        .eq('event', 'THIRSTYNALIA 2026').order('created_at', { ascending: false }).limit(5000);
+      // The API returns at most 1000 rows per request, so page through everything.
+      let data = [], error = null;
+      for (let from = 0; ; from += 1000) {
+        const res = await sb.from('rsvps').select('id, created_at, full_name, email, phone, city, instagram, source, photo_url, user_id')
+          .eq('event', 'THIRSTYNALIA 2026').order('created_at', { ascending: false }).order('id').range(from, from + 999);
+        if (res.error) { error = res.error; break; }
+        data = data.concat(res.data);
+        if (res.data.length < 1000) break;
+      }
       if (error) { $('rows').innerHTML = `<tr><td colspan="9">Could not load RSVPs: ${esc(error.message)}</td></tr>`; return; }
       const first = seen.size === 0;
       data.forEach((r) => r._fresh = !first && !seen.has(r.id));
@@ -175,7 +182,7 @@
       if (!confirm(`Send the welcome email to all ${all.length} RSVPs? People who already got it may not receive it twice (depends on your Journey settings).`)) return;
       clearInterval(timer); const btn = $('resend-all'); let ok = 0;
       for (let i = 0; i < all.length; i++) { btn.textContent = `SENDING ${i + 1}/${all.length}…`; if (await resend(all[i])) ok++; }
-      btn.textContent = `DONE · ${ok}/${all.length} SENT`; timer = setInterval(load, 15000);
+      btn.textContent = `DONE · ${ok}/${all.length} SENT`; timer = setInterval(load, 30000);
     });
     $('q').addEventListener('input', render); $('f').addEventListener('change', render);
     $('csv').addEventListener('click', () => {
