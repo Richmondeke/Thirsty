@@ -4874,8 +4874,8 @@ document.addEventListener('DOMContentLoaded', () => {
       loader?.classList.add('loaded');
       document.body.classList.add('tn-ready');
     };
-    setTimeout(start, 2000);          // normal path: let the lockup play
-    window.addEventListener('load', () => setTimeout(start, 1700));
+    setTimeout(start, 1100);          // normal path: brief brand moment
+    window.addEventListener('load', () => setTimeout(start, 700));
     setTimeout(start, 3500);          // never hold the page longer than 3.5s
   })();
 
@@ -5095,4 +5095,32 @@ window.hidePassportModal = () => {
     if (lines.length > 1 && lines[0].length <= 40) { title = lines[0].replace(/[!.:]+$/, '').toUpperCase(); body = lines.slice(1).join(' '); }
     window.showCustomNotify(title, body, isError ? 'error' : isWin ? 'success' : 'warning');
   };
+})();
+
+
+// ==========================================
+// RSVP triggers (top button + sticky phone bar) — all open the passport desk
+// ==========================================
+(() => {
+  const open = () => window.openThirstynaliaAccess && window.openThirstynaliaAccess();
+  document.querySelectorAll('.tn-rsvp-trigger').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); open(); }));
+  const label = () => {
+    const isOpen = typeof window.tnIsRsvpOpen !== 'function' || window.tnIsRsvpOpen();
+    document.querySelectorAll('.tn-rsvp-trigger').forEach((b) => {
+      b.textContent = isOpen ? (b.closest('.tn-sticky-rsvp') ? '★ RSVP · THIRSTYNALIA LAGOS 2026 ★' : '★ RSVP FOR THIRSTYNALIA LAGOS 2026 ★') : '★ THIRSTYNALIA LAGOS 2026 · TICKETS ★';
+    });
+  };
+  label(); setInterval(label, 60000);
+  const bar = document.getElementById('tn-sticky-rsvp'); const top = document.getElementById('rsvp-top');
+  const desk = document.getElementById('desk-modal'); const foot = document.querySelector('footer');
+  if (!bar || !top) return;
+  const update = () => {
+    const pastTop = top.getBoundingClientRect().bottom < 0;
+    const atFoot = foot && foot.getBoundingClientRect().top < window.innerHeight - 40;
+    const deskOpen = desk && desk.open;
+    bar.hidden = !(pastTop && !atFoot && !deskOpen);
+  };
+  window.addEventListener('scroll', update, { passive: true }); window.addEventListener('resize', update);
+  if (desk) new MutationObserver(update).observe(desk, { attributes: true, attributeFilter: ['open'] });
+  update();
 })();
