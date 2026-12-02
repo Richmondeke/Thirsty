@@ -1,0 +1,2 @@
+-- Applied via Supabase MCP on 2026-12-02: member_card + tn_find_member accept T999-1234 and TC999-NAME IDs.
+-- See migration "member_lookup_supports_tc999_ids" in the project history.

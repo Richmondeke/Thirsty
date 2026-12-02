@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.showCustomNotify && window.showCustomNotify(t, m, type);
   };
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const ID_RE = /^t999-?\d{4}$/i;
+  const ID_RE = /^t(c)?999-?[a-z0-9]{2,30}$/i;
 
   const state = { mode: null, email: '', ident: '', via: '', hint: '', photoBlob: null, photoImg: null, newDetails: null, passport: null, resendAt: 0 };
 
@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const btn = e.submitter || $('[data-step="lookup"] .desk-btn');
     const ident = $('#desk-ident').value.trim();
-    if (!EMAIL_RE.test(ident) && !ID_RE.test(ident)) return err('lookup', 'Enter a valid email, or a Thirsty ID like T999-1234.');
+    if (!EMAIL_RE.test(ident) && !ID_RE.test(ident)) return err('lookup', 'Enter a valid email, or your Thirsty ID (e.g. T999-1234).');
     busy(btn, true, 'CHECKING...');
     const card = await sb.rpc('member_card', { p_identifier: ident });
     if (!card.error && card.data) {
