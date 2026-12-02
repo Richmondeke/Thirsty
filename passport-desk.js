@@ -108,15 +108,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!state.photoImg && c.photo) { state.photoImg = await loadImg(c.photo); }
     renderData({ name: c.username, place: c.place || 'LAGOS', gender: c.gender || '', signature: c.username, id: c.thirsty_id || 'T999-XXXX',
       photo: state.photoImg, stamps: c.stamps || [], issued: c.joined ? new Date(c.joined) : new Date() });
-    $('.desk-photo-change').hidden = !!c.stamped_current;
+    $('.desk-photo-change').hidden = false;
     if (keepStep) return;
     const first = (c.username || '').split(' ')[0]; const past = (c.stamps || []).filter((x) => x.slug !== 'thirstynalia-2026');
     const pastTxt = past.length ? `You've been to <b>${past.map((x) => x.name).join('</b> and <b>')}</b>.` : '';
     const lead = $('.desk-passport-lead');
     if (c.stamped_current) {
       lead.innerHTML = justStamped
-        ? `<b>You're in, ${first}!</b> THIRSTYNALIA Lagos 2026 is stamped on your passport. Check your email for updates, then download your passport and tag @thirstynalia.`
-        : `<b>Welcome back, ${first}.</b> ${pastTxt} You're already RSVP'd for THIRSTYNALIA Lagos 2026.`;
+        ? `<b>Welcome back, ${first}! You're RSVP'd.</b> ${pastTxt}<br><span class="desk-event-line">★ ${EVENT_LINE}</span><br>Your passport is stamped. Download it and tag @thirstynalia.`
+        : `<b>Welcome back, ${first}. You've already RSVP'd</b> for the next one.<br><span class="desk-event-line">★ ${EVENT_LINE}</span><br>${pastTxt} See you there.`;
       $('.desk-stamp-form').hidden = true;
     } else {
       lead.innerHTML = `<b>Welcome back, ${first}!</b> ${pastTxt} Add your WhatsApp number to RSVP for <b>THIRSTYNALIA Lagos 2026</b>.`;
@@ -125,6 +125,34 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true;
     show('passport');
     if (justStamped) { const fl = $('.desk-stamp-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); haptic([30, 60, 30, 60, 120]); }
+  };
+
+  // Returning members are RSVP'd as soon as we find their passport
+  const EVENT_LINE = 'THIRSTYNALIA Lagos 2026 · Wednesday 23 December · La Madisson Event Center, Lekki';
+  const autoRsvp = async (btn) => {
+    const c = state.card;
+    if (c.stamped_current) return showCard(false);
+    let email = state.email;
+    if (!email) {
+      await showCard(false, true); show('passport');
+      email = await notice(`We found your passport, <b>${(c.username || '').split(' ')[0]}</b>. Enter the email on it to confirm your RSVP.`, { field: 'Email on your passport', ok: 'CONFIRM MY RSVP', onOk: async (v) => {
+        if (!EMAIL_RE.test(v)) { err('notice', 'Enter a valid email.'); return false; }
+        const chk = await sb.rpc('member_card', { p_identifier: v });
+        if (!chk.data?.found || chk.data.thirsty_id !== c.thirsty_id) { err('notice', "That email doesn't match this passport."); return false; }
+        return true;
+      } });
+      email = email.toLowerCase(); state.email = email;
+    }
+    busy(btn, true, 'RSVPING YOU...');
+    const ok = await saveRsvp({ full_name: (c.username || email.split('@')[0]).slice(0, 80), email, phone: 'not given', city: c.place || null, source: 'member' });
+    busy(btn, false);
+    if (!ok) { err('lookup', 'Could not RSVP you right now. Please try again in a moment.'); return show('lookup'); }
+    toMailchimp({ email, username: c.username, thirstyclub_id: c.thirsty_id, place_of_thirst: c.place, gender: c.gender, kind: 'member' });
+    const fresh = await sb.rpc('member_card', { p_identifier: email });
+    if (fresh.data?.found) state.card = fresh.data;
+    if (!state.card.stamped_current) { state.card.stamped_current = true; state.card.stamps = [...(state.card.stamps || []), CURRENT]; }
+    state.justRsvpd = true;
+    return showCard(true);
   };
 
   // ---------- 1. lookup ----------
@@ -140,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (card.data.found) {
         state.card = card.data; state.ident = ident; state.mode = 'returning'; state.photoImg = null; state.photoBlob = null; state.photoUrl = null;
         state.email = EMAIL_RE.test(ident) ? ident.toLowerCase() : '';
-        return showCard(false);
+        return autoRsvp(btn);
       }
       if (card.data.via === 'id') return err('lookup', "We couldn't find that Thirsty ID. Check it, or use your email instead.");
       state.mode = 'new'; $('#desk-email').value = ident.toLowerCase(); return show('new');
@@ -273,7 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const d = {
       name: $('#desk-name').value.trim(), email: $('#desk-email').value.trim().toLowerCase(), phone: $('#desk-phone').value.trim(),
-      city: $('#desk-city').value.trim().toUpperCase() || 'LAGOS', ig: $('#desk-ig').value.trim().replace(/^@/, ''), gender: $('#desk-gender').value.trim().toUpperCase()
+      city: $('#desk-city').value.trim().toUpperCase() || 'LAGOS', ig: $('#desk-ig').value.trim().replace(/^@/, ''), gender: ($('#desk-gender').value || 'M').toUpperCase()
     };
     if (!d.name || !EMAIL_RE.test(d.email) || d.phone.length < 5) return err('new', 'Add your name, a valid email and your phone number.');
     // someone may type an email that already has a passport
@@ -294,7 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
     toMailchimp({ email: d.email, username: d.name, place_of_thirst: d.city, gender: d.gender, phone: d.phone, kind: 'new' });
     state.cardMode = true;
     renderData({ name: d.name, place: d.city, gender: d.gender, signature: d.name, id: 'T999-NEW', photo: state.photoImg, stamps: [CURRENT], issued: new Date() });
-    $('.desk-passport-lead').innerHTML = `<b>You're in, ${d.name.split(' ')[0]}!</b> Your Thirsty Passport is stamped for THIRSTYNALIA Lagos 2026. Watch your email for updates, then download it and tag @thirstynalia.`;
+    $('.desk-passport-lead').innerHTML = `<b>You're in, ${d.name.split(' ')[0]}! You're RSVP'd.</b><br><span class="desk-event-line">★ ${EVENT_LINE}</span><br>Your Thirsty Passport is ready. Download it, tag @thirstynalia, and watch your email for updates.`;
     $('.desk-stamp-form').hidden = true; $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true; $('.desk-photo-change').hidden = true;
     show('passport');
     const fl = $('.desk-stamp-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); haptic([30, 60, 30, 60, 120]);

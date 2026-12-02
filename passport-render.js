@@ -188,7 +188,7 @@
       ctx.drawImage(emblem, px + pw / 2 - e / 2, topY + topH / 2 - e / 2, e, e); ctx.restore();
     }
     paperGrain(ctx, px, topY, pw, topH, rnd);
-    microtextBorder(ctx, px + 6, topY + 4, pw - 12, topH - 8, 'THIRSTY REPUBLIC THIRSTYNALIA THIRSTYCLUB999', 'rgba(46,90,110,.35)');
+    microtextBorder(ctx, px + 6, topY + 4, pw - 12, topH - 8, 'THIRSTY UNIVERSE THIRSTYNALIA THIRSTYCLUB999', 'rgba(46,90,110,.35)');
     ctx.fillStyle = 'rgba(29,43,58,.75)'; ctx.font = '700 11px Oswald, Arial Narrow, sans-serif'; ctx.textAlign = 'left';
     ctx.fillText('VISAS · STAMPS · ENTRÉES', px + 22, topY + 28);
     ctx.textAlign = 'right'; ctx.fillText(String(3 + (data.stamps?.length || 0)).padStart(2, '0'), px + pw - 22, topY + 28);
@@ -223,7 +223,7 @@
     ctx.fillStyle = hb; ctx.fillRect(px, botY, pw, 34);
     ctx.fillStyle = '#f6c21b'; ctx.fillRect(px, botY + 34, pw, 3);
     ctx.fillStyle = '#f6e9d6'; ctx.font = "400 15px 'Alfa Slab One', Georgia, serif"; ctx.textAlign = 'left';
-    ctx.fillText('THIRSTY REPUBLIC', px + 16, botY + 23);
+    ctx.fillText('THIRSTY UNIVERSE', px + 16, botY + 23);
     ctx.font = '700 11px Oswald, Arial Narrow, sans-serif'; ctx.textAlign = 'right';
     ctx.fillText('PASSPORT · PASSEPORT', px + pw - 16, botY + 22);
     if (emblem.complete && emblem.naturalWidth) { ctx.save(); ctx.globalAlpha = .9; ctx.drawImage(emblem, px + pw / 2 - 12, botY + 5, 24, 24); ctx.restore(); }
