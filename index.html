@@ -1806,9 +1806,9 @@
 
       <!-- 1. Lookup -->
       <form class="desk-step" data-step="lookup" novalidate>
-        <p class="desk-lead">Been to a Thirsty event before? Enter the <b>email</b> or <b>Thirsty ID</b> on your passport.<br>New here? Enter your email and we'll make you one.</p>
-        <div class="input-group"><label for="desk-ident">Email or Thirsty ID</label>
-          <input id="desk-ident" type="text" inputmode="email" autocomplete="email" placeholder="you@email.com or T999-1234" maxlength="120" required></div>
+        <p class="desk-lead"><b>RSVP for THIRSTYNALIA Lagos 2026.</b> Enter your email. Been to a Thirsty event before? We'll pull up your passport and stamps. New here? We'll make you one.</p>
+        <div class="input-group"><label for="desk-ident">Your email (or Thirsty ID)</label>
+          <input id="desk-ident" type="text" inputmode="email" autocomplete="email" placeholder="you@email.com" maxlength="120" required></div>
         <p class="desk-error" role="alert"></p>
         <button type="submit" class="desk-btn">CONTINUE</button>
       </form>
@@ -1857,7 +1857,7 @@
         <label class="desk-photo" for="desk-photo-input">
           <input id="desk-photo-input" type="file" accept="image/*" hidden>
           <img alt="" class="desk-photo-img" hidden>
-          <span class="desk-photo-cta">📸<br>ADD A CLEAR<br>HEADSHOT</span>
+          <span class="desk-photo-cta">📸<br>ADD A PHOTO<br><small>(optional)</small></span>
         </label>
         <div class="desk-grid">
           <div class="input-group"><label for="desk-name">Full name</label><input id="desk-name" type="text" autocomplete="name" maxlength="40" required></div>
@@ -1868,7 +1868,7 @@
           <div class="input-group"><label for="desk-gender">Sex (optional)</label><input id="desk-gender" type="text" placeholder="M / F" maxlength="3"></div>
         </div>
         <p class="desk-error" role="alert"></p>
-        <button type="submit" class="desk-btn">SEND MY CODE</button>
+        <button type="submit" class="desk-btn">★ MAKE MY PASSPORT &amp; RSVP ★</button>
         <button type="button" class="desk-link" data-back>I already have a passport</button>
       </form>
 
@@ -1888,7 +1888,7 @@
         <div class="desk-passport-wrap"><canvas id="desk-passport-canvas" width="600" height="800"></canvas><div class="desk-stamp-flash" aria-hidden="true"></div></div>
         <div class="desk-stamp-form" hidden>
           <div class="input-group"><label for="desk-stamp-phone">Phone / WhatsApp for event updates</label><input id="desk-stamp-phone" type="tel" placeholder="+234..." maxlength="25"></div>
-          <button type="button" class="desk-btn" id="desk-stamp-btn">★ STAMP ME IN FOR LAGOS 2026 ★</button>
+          <button type="button" class="desk-btn" id="desk-stamp-btn">★ RSVP &amp; STAMP MY PASSPORT ★</button>
         </div>
         <p class="desk-error" role="alert"></p>
         <div class="desk-actions">
@@ -2104,7 +2104,7 @@
 
   <script src="passport-render.js?v=20261201_pd2"></script>
   <script src="main.js?v=20261202_rsvp"></script>
-  <script src="passport-desk.js?v=20261201_pd7"></script>
+  <script src="passport-desk.js?v=20261202_nocode"></script>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <script>AOS.init({ duration: 1000, once: true });</script>
 </body>

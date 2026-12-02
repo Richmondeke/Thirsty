@@ -90,6 +90,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  // ---------- Mailchimp (fire-and-forget; never blocks an RSVP) ----------
+  const toMailchimp = (payload) => {
+    try {
+      fetch('/api/mailchimp-subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
+    } catch (e) { /* ignore */ }
+  };
+
+  // ---------- No-code passport card (member_card RPC) ----------
+  const CURRENT = { slug: 'thirstynalia-2026', name: 'THIRSTYNALIA LAGOS 2026', starts_on: '2026-12-23', city: 'LAGOS', stamp_color: '#d80911', status: 'RSVP' };
+  const renderData = (d) => {
+    window.tnPassportData = d;
+    window.tnDrawPassport && window.tnDrawPassport(document.getElementById('desk-passport-canvas'), d);
+  };
+  const showCard = (justStamped = false) => {
+    const c = state.card; state.cardMode = true;
+    renderData({ name: c.username, place: c.place || 'LAGOS', gender: c.gender || '', signature: c.username, id: c.thirsty_id || 'T999-XXXX',
+      photo: null, stamps: c.stamps || [], issued: c.joined ? new Date(c.joined) : new Date() });
+    const first = (c.username || '').split(' ')[0]; const past = (c.stamps || []).filter((x) => x.slug !== 'thirstynalia-2026');
+    const pastTxt = past.length ? `You've been to <b>${past.map((x) => x.name).join('</b> and <b>')}</b>.` : '';
+    const lead = $('.desk-passport-lead');
+    if (c.stamped_current) {
+      lead.innerHTML = justStamped
+        ? `<b>You're in, ${first}!</b> THIRSTYNALIA Lagos 2026 is stamped on your passport. Check your email for updates, then download your passport and tag @thirstynalia.`
+        : `<b>Welcome back, ${first}.</b> ${pastTxt} You're already RSVP'd for THIRSTYNALIA Lagos 2026.`;
+      $('.desk-stamp-form').hidden = true;
+    } else {
+      lead.innerHTML = `<b>Welcome back, ${first}!</b> ${pastTxt} Add your WhatsApp number to RSVP for <b>THIRSTYNALIA Lagos 2026</b>.`;
+      $('.desk-stamp-form').hidden = false;
+    }
+    $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true;
+    show('passport');
+    if (justStamped) { const fl = $('.desk-stamp-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); haptic([30, 60, 30, 60, 120]); }
+  };
+
   // ---------- 1. lookup ----------
   $('[data-step="lookup"]').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -97,6 +131,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const ident = $('#desk-ident').value.trim();
     if (!EMAIL_RE.test(ident) && !ID_RE.test(ident)) return err('lookup', 'Enter a valid email, or a Thirsty ID like T999-1234.');
     busy(btn, true, 'CHECKING...');
+    const card = await sb.rpc('member_card', { p_identifier: ident });
+    if (!card.error && card.data) {
+      busy(btn, false);
+      if (card.data.found) {
+        state.card = card.data; state.ident = ident; state.mode = 'returning';
+        state.email = EMAIL_RE.test(ident) ? ident.toLowerCase() : '';
+        return showCard(false);
+      }
+      if (card.data.via === 'id') return err('lookup', "We couldn't find that Thirsty ID. Check it, or use your email instead.");
+      state.mode = 'new'; $('#desk-email').value = ident.toLowerCase(); return show('new');
+    }
     const { data, error } = await sb.rpc('passport_lookup', { p_identifier: ident });
     busy(btn, false);
     if (error) return err('lookup', 'Could not check right now. Please try again in a moment.');
@@ -207,13 +252,27 @@ document.addEventListener('DOMContentLoaded', () => {
       city: $('#desk-city').value.trim().toUpperCase() || 'LAGOS', ig: $('#desk-ig').value.trim().replace(/^@/, ''), gender: $('#desk-gender').value.trim().toUpperCase()
     };
     if (!d.name || !EMAIL_RE.test(d.email) || d.phone.length < 5) return err('new', 'Add your name, a valid email and your phone number.');
-    if (!state.photoBlob) return err('new', 'Add a clear headshot for your passport photo.');
     // someone may type an email that already has a passport
     const { data: chk } = await sb.rpc('passport_lookup', { p_identifier: d.email });
     if (chk && chk.found) { state.mode = 'returning'; state.email = d.email; state.hint = chk.hint; notify('PASSPORT FOUND', 'That email already has a Thirsty Passport, so we\'ll sign you in instead of making a duplicate.', 'warning'); }
     else { state.mode = 'new'; state.email = d.email; }
     state.newDetails = d;
-    sendCode(e.submitter, 'new');
+    if (state.mode === 'returning') {
+      const card = await sb.rpc('member_card', { p_identifier: d.email });
+      if (!card.error && card.data?.found) { state.card = card.data; state.ident = d.email; return showCard(false); }
+    }
+    const btn = e.submitter || $('[data-step="new"] .desk-btn');
+    busy(btn, true, 'MAKING YOUR PASSPORT...');
+    const ok = await saveRsvp({ full_name: d.name.slice(0, 80), email: d.email, phone: d.phone.slice(0, 25), instagram: d.ig || null, city: d.city || null, source: 'new' });
+    busy(btn, false);
+    if (!ok) return err('new', 'Could not save your RSVP. Please try again in a moment.');
+    toMailchimp({ email: d.email, username: d.name, place_of_thirst: d.city, gender: d.gender, phone: d.phone, kind: 'new' });
+    state.cardMode = true;
+    renderData({ name: d.name, place: d.city, gender: d.gender, signature: d.name, id: 'T999-NEW', photo: state.photoImg, stamps: [CURRENT], issued: new Date() });
+    $('.desk-passport-lead').innerHTML = `<b>You're in, ${d.name.split(' ')[0]}!</b> Your Thirsty Passport is stamped for THIRSTYNALIA Lagos 2026. Watch your email for updates, then download it and tag @thirstynalia.`;
+    $('.desk-stamp-form').hidden = true; $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true;
+    show('passport');
+    const fl = $('.desk-stamp-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); haptic([30, 60, 30, 60, 120]);
   });
 
   // ---------- 3. code ----------
@@ -312,6 +371,28 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#desk-stamp-btn').addEventListener('click', async (e) => {
     const phone = $('#desk-stamp-phone').value.trim();
     if (phone.length < 5) return err('passport', 'Add your phone / WhatsApp number so we can send event updates.');
+    if (state.cardMode) {
+      const btn = e.currentTarget;
+      let email = state.email;
+      if (!email) {
+        email = await notice('Enter the email on your passport so we can confirm your RSVP.', { field: 'Email on your passport', ok: 'CONTINUE', onOk: async (v) => {
+          if (!EMAIL_RE.test(v)) { err('notice', 'Enter a valid email.'); return false; }
+          const chk = await sb.rpc('member_card', { p_identifier: v });
+          if (!chk.data?.found || chk.data.thirsty_id !== state.card.thirsty_id) { err('notice', "That email doesn't match this passport."); return false; }
+          return true;
+        } });
+        email = email.toLowerCase(); state.email = email;
+      }
+      busy(btn, true, 'STAMPING...');
+      const ok = await saveRsvp({ full_name: (state.card.username || email.split('@')[0]).slice(0, 80), email, phone: phone.slice(0, 25), city: state.card.place || null, source: 'member' });
+      if (!ok) { busy(btn, false); return err('passport', 'Could not save your RSVP. Please try again in a moment.'); }
+      toMailchimp({ email, username: state.card.username, thirstyclub_id: state.card.thirsty_id, place_of_thirst: state.card.place, gender: state.card.gender, phone, kind: 'member' });
+      const fresh = await sb.rpc('member_card', { p_identifier: email });
+      busy(btn, false);
+      if (fresh.data?.found) state.card = fresh.data;
+      if (!state.card.stamped_current) { state.card.stamped_current = true; state.card.stamps = [...(state.card.stamps || []), CURRENT]; }
+      return showCard(true);
+    }
     busy(e.currentTarget, true, 'STAMPING...');
     const { data, error } = await sb.rpc('stamp_me_in', { p_phone: phone, p_city: null, p_instagram: null });
     busy(e.currentTarget, false);
@@ -320,7 +401,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   $('#desk-download').addEventListener('click', () => {
     const c = document.getElementById('desk-passport-canvas');
-    const id = state.passport?.profile?.thirstyclub_id || 'passport';
+    const id = state.passport?.profile?.thirstyclub_id || state.card?.thirsty_id || 'passport';
     if (window.showPassportDownloadModal) window.showPassportDownloadModal('PASSPORT READY', 'Download it, post it, and tag @thirstynalia.', c.toDataURL('image/png'), `thirsty-passport-${id}.png`);
   });
   $('#desk-member-area').addEventListener('click', () => { close(); window.tnOpenMemberArea && window.tnOpenMemberArea(); });
@@ -333,6 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const openDesk = async () => {
     const { data: { session } } = await sb.auth.getSession();
     open();
+    state.cardMode = false; $('#desk-member-area').hidden = false; $('#desk-signout').hidden = false;
     if (session) { show('passport'); $('.desk-passport-lead').textContent = 'Opening your passport...'; await showPassport(false); }
     else show('lookup');
   };

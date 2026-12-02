@@ -1,138 +1,80 @@
 /**
  * /api/mailchimp-subscribe
- * Adds a new member to the Mailchimp Marketing audience (contacts list).
- * Called automatically on RSVP signup.
+ * Adds/updates an RSVP in the Mailchimp audience, tags it, and triggers the welcome Customer Journey.
+ * Called by the website after every RSVP (fire-and-forget; never blocks the RSVP).
  *
- * Environment variable required:
- *   key  — your Mailchimp Transactional / Marketing API key (same one stored in Vercel)
- *
- * Mailchimp Marketing API uses a different base URL derived from the API key datacenter suffix.
- * The API key format is: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-us1  (last part is the datacenter)
+ * Vercel env vars (project "thirsty"):
+ *   key or MAILCHIMP_API_KEY   — Mailchimp Marketing API key (format xxxxxxxx-us12)
+ *   MAILCHIMP_LIST_ID          — audience ID
+ *   MAILCHIMP_JOURNEY_TRIGGER  — optional; defaults to the existing journey 772 / step 2503 trigger
  */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  // RSVPs & Passport Creation temporarily disabled until August 16, 2026
-  return res.status(403).json({ 
-    error: 'RSVPs and Passport creation are currently paused until August 16, 2026. Please purchase tickets at https://jtr.rsvp/thirstyclubunrlsd333' 
-  });
+  let body = req.body || {};
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+  const email = String(body.email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 120) return res.status(400).json({ error: 'Valid email is required' });
 
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
-  }
+  const clip = (v, n) => String(v || '').trim().slice(0, n);
+  const username = clip(body.username, 60);
+  const thirstyId = clip(body.thirstyclub_id, 12);
+  const gender = clip(body.gender, 5);
+  const city = clip(body.place_of_thirst || body.city, 30);
+  const phone = clip(body.phone, 25);
+  const kind = body.kind === 'new' ? 'New Passport' : 'Returning Member';
 
-  // Read API key — stored in Vercel as env var "key"
   const apiKey = process.env.key || process.env.MAILCHIMP_API_KEY;
-  if (!apiKey) {
-    console.error('Mailchimp API key not configured');
-    return res.status(500).json({ error: 'Mailchimp not configured' });
-  }
-
-  // Extract datacenter from API key (last segment after the dash)
-  const dc = apiKey.split('-').pop();
-
-  // Mailchimp Marketing audience list ID
-  // You MUST set this env var in Vercel: MAILCHIMP_LIST_ID
   const listId = process.env.MAILCHIMP_LIST_ID;
-  if (!listId) {
-    console.error('MAILCHIMP_LIST_ID not configured');
-    return res.status(500).json({ error: 'Mailchimp list ID not configured' });
+  if (!apiKey || !listId) {
+    console.warn('Mailchimp not configured on this project (key / MAILCHIMP_LIST_ID)');
+    return res.status(200).json({ success: false, skipped: 'not_configured' });
   }
+
+  const dc = apiKey.split('-').pop();
+  const auth = `Basic ${Buffer.from(`anystring:${apiKey}`).toString('base64')}`;
+  const headers = { 'Content-Type': 'application/json', Authorization: auth };
 
   try {
     const crypto = await import('crypto');
-    const subscriberHash = crypto.createHash('md5').update(email.toLowerCase()).digest('hex');
+    const hash = crypto.createHash('md5').update(email).digest('hex');
+    const memberUrl = `https://${dc}.api.mailchimp.com/3.0/lists/${listId}/members/${hash}`;
 
-    // 1. Upsert member into Mailchimp Audience (creates if new, updates merge fields if existing)
-    const mcResponse = await fetch(
-      `https://${dc}.api.mailchimp.com/3.0/lists/${listId}/members/${subscriberHash}`,
-      {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Basic ${Buffer.from(`anystring:${apiKey}`).toString('base64')}`,
-        },
-        body: JSON.stringify({
-          email_address: email,
-          status_if_new: 'subscribed', // Required for PUT upsert
-          merge_fields: {
-            FNAME: username || '',
-            THIRSTYID: thirstyclub_id || '',
-            GENDER: gender || '',
-            CITY: place_of_thirst || '',
-          },
-        }),
-      }
-    );
-
-    const result = await mcResponse.json();
-
-    if (!mcResponse.ok) {
-      console.error('Mailchimp member upsert error:', result);
-      return res.status(500).json({ error: result.detail || 'Failed to add/update contact in Mailchimp' });
-    }
-
-    // 2. Add tags to the member (PUT doesn't support inline tags array updates)
-    try {
-      await fetch(
-        `https://${dc}.api.mailchimp.com/3.0/lists/${listId}/members/${subscriberHash}/tags`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Basic ${Buffer.from(`anystring:${apiKey}`).toString('base64')}`,
-          },
-          body: JSON.stringify({
-            tags: [
-              { name: 'ThirstyClub999', status: 'active' },
-              { name: 'Guestlist', status: 'active' },
-              { name: 'Thirstclub999app', status: 'active' }
-            ]
-          }),
-        }
-      );
-    } catch (tagErr) {
-      console.error('Mailchimp tags update exception:', tagErr);
-    }
-
-    // 3. Trigger Customer Journey
-    let journeyTriggered = false;
-    let journeyError = null;
-
-    try {
-      const triggerUrl = 'https://us12.api.mailchimp.com/3.0/customer-journeys/journeys/772/steps/2503/actions/trigger';
-      const triggerResponse = await fetch(triggerUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Basic ${Buffer.from(`anystring:${apiKey}`).toString('base64')}`,
-        },
-        body: JSON.stringify({
-          email_address: email,
-        }),
-      });
-      const triggerResult = await triggerResponse.json();
-      if (triggerResponse.ok) {
-        journeyTriggered = true;
-      } else {
-        journeyError = triggerResult;
-        console.error('Mailchimp journey trigger API error:', triggerResult);
-      }
-    } catch (triggerErr) {
-      journeyError = triggerErr.message;
-      console.error('Mailchimp journey trigger exception:', triggerErr);
-    }
-
-    return res.status(200).json({
-      success: true,
-      id: result.id,
-      journeyTriggered,
-      journeyError
+    const upsert = (mergeFields) => fetch(memberUrl, {
+      method: 'PUT', headers,
+      body: JSON.stringify({ email_address: email, status_if_new: 'subscribed', merge_fields: mergeFields }),
     });
+    const base = { FNAME: username, THIRSTYID: thirstyId, GENDER: gender, CITY: city };
+    let r = await upsert(phone ? { ...base, PHONE: phone } : base);
+    if (!r.ok && phone) r = await upsert(base); // audience may not have a PHONE field
+    const member = await r.json();
+    if (!r.ok) {
+      console.error('Mailchimp upsert error:', member);
+      return res.status(200).json({ success: false, error: member.detail || 'upsert_failed' });
+    }
+
+    await fetch(`${memberUrl}/tags`, {
+      method: 'POST', headers,
+      body: JSON.stringify({ tags: [
+        { name: 'THIRSTYNALIA-2026', status: 'active' },
+        { name: 'Guestlist', status: 'active' },
+        { name: kind, status: 'active' },
+      ] }),
+    }).catch((e) => console.error('Mailchimp tags error:', e));
+
+    let journeyTriggered = false;
+    const trigger = process.env.MAILCHIMP_JOURNEY_TRIGGER || `https://${dc}.api.mailchimp.com/3.0/customer-journeys/journeys/772/steps/2503/actions/trigger`;
+    try {
+      const t = await fetch(trigger, { method: 'POST', headers, body: JSON.stringify({ email_address: email }) });
+      journeyTriggered = t.ok;
+      if (!t.ok) console.error('Mailchimp journey trigger error:', await t.text());
+    } catch (e) { console.error('Mailchimp journey trigger exception:', e); }
+
+    return res.status(200).json({ success: true, journeyTriggered });
   } catch (err) {
     console.error('mailchimp-subscribe exception:', err);
-    return res.status(500).json({ error: 'Internal server error' });
+    return res.status(200).json({ success: false, error: 'exception' });
   }
 }
