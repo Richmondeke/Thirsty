@@ -42,7 +42,7 @@
     .tag { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 11px; letter-spacing: .08em; font-weight: 700; }
     .t-new { background: #1f4fa8; color: #fff; } .t-member { background: var(--red); color: #fff; } .t-other { background: #777; color: #fff; }
     .ph { width: 34px; height: 42px; object-fit: cover; border-radius: 3px; border: 1.5px solid var(--ink); background: #ddd; display: block; }
-    .muted { opacity: .6; }
+    .muted { opacity: .6; } .rs { font-size: 12px; font-weight: 700; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -83,13 +83,14 @@
           <input id="q" type="search" placeholder="Search name, email, phone, city…">
           <select id="f"><option value="">All</option><option value="new">New passports</option><option value="member">Returning members</option></select>
           <button class="btn-sm" id="csv" type="button">EXPORT CSV</button>
+          <button class="btn-sm" id="resend-all" type="button">RESEND WELCOME TO ALL</button>
           <span class="live"><i></i> LIVE · <span id="updated">—</span></span>
           <button class="btn-sm" id="logout" type="button" style="margin-left:auto">LOG OUT</button>
         </div>
         <div class="tablewrap">
           <table>
-            <thead><tr><th></th><th>TIME</th><th>NAME</th><th>EMAIL</th><th>PHONE</th><th>CITY</th><th>TYPE</th><th>INSTAGRAM</th></tr></thead>
-            <tbody id="rows"><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
+            <thead><tr><th></th><th>TIME</th><th>NAME</th><th>EMAIL</th><th>PHONE</th><th>CITY</th><th>TYPE</th><th>INSTAGRAM</th><th>WELCOME EMAIL</th></tr></thead>
+            <tbody id="rows"><tr><td colspan="9" class="muted">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -123,7 +124,7 @@
     async function load() {
       const { data, error } = await sb.from('rsvps').select('id, created_at, full_name, email, phone, city, instagram, source, photo_url, user_id')
         .eq('event', 'THIRSTYNALIA 2026').order('created_at', { ascending: false }).limit(5000);
-      if (error) { $('rows').innerHTML = `<tr><td colspan="8">Could not load RSVPs: ${esc(error.message)}</td></tr>`; return; }
+      if (error) { $('rows').innerHTML = `<tr><td colspan="9">Could not load RSVPs: ${esc(error.message)}</td></tr>`; return; }
       const first = seen.size === 0;
       data.forEach((r) => r._fresh = !first && !seen.has(r.id));
       data.forEach((r) => seen.add(r.id));
@@ -151,9 +152,31 @@
           <td>${when(r.created_at)}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.email)}</td>
           <td>${r.phone === 'not given' ? '<span class="muted">—</span>' : esc(r.phone)}</td><td>${esc(r.city || '')}</td>
           <td><span class="tag t-${k}">${k === 'new' ? 'NEW' : k === 'member' ? 'RETURNING' : esc(r.source)}</span></td>
-          <td>${r.instagram ? '@' + esc(r.instagram) : ''}</td></tr>`;
-      }).join('') : '<tr><td colspan="8" class="muted">No RSVPs match.</td></tr>';
+          <td>${r.instagram ? '@' + esc(r.instagram) : ''}</td>
+          <td><button class="btn-sm resend" data-id="${esc(r.id)}" type="button">RESEND</button> <span class="rs" id="rs-${esc(r.id)}"></span></td></tr>`;
+      }).join('') : '<tr><td colspan="9" class="muted">No RSVPs match.</td></tr>';
     }
+    async function resend(r) {
+      const el = document.getElementById('rs-' + r.id); if (el) el.textContent = 'sending…';
+      try {
+        const res = await fetch('/api/mailchimp-subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: r.email, username: r.full_name, place_of_thirst: r.city, phone: r.phone === 'not given' ? '' : r.phone, kind: kind(r.source) === 'new' ? 'new' : 'member' }) });
+        const j = await res.json();
+        const ok = j.journeyTriggered;
+        if (el) { el.textContent = ok ? '✓ sent' : ('✗ ' + (j.error ? String(j.error).replace(/.*"detail":"([^"]+)".*/, '$1').slice(0, 60) : 'failed')); el.style.color = ok ? '#1fae4b' : '#d80911'; }
+        return ok;
+      } catch (e) { if (el) el.textContent = '✗ network'; return false; }
+    }
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('.resend'); if (!b) return;
+      const r = all.find((x) => String(x.id) === b.dataset.id); if (r) resend(r);
+    });
+    $('resend-all').addEventListener('click', async () => {
+      if (!confirm(`Send the welcome email to all ${all.length} RSVPs? People who already got it may not receive it twice (depends on your Journey settings).`)) return;
+      clearInterval(timer); const btn = $('resend-all'); let ok = 0;
+      for (let i = 0; i < all.length; i++) { btn.textContent = `SENDING ${i + 1}/${all.length}…`; if (await resend(all[i])) ok++; }
+      btn.textContent = `DONE · ${ok}/${all.length} SENT`; timer = setInterval(load, 15000);
+    });
     $('q').addEventListener('input', render); $('f').addEventListener('change', render);
     $('csv').addEventListener('click', () => {
       const head = ['time', 'name', 'email', 'phone', 'city', 'type', 'instagram', 'photo_url'];

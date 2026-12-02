@@ -9,7 +9,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="images/favicon.png">
-  <link rel="stylesheet" href="style.css?v=20261202_auto">
+  <link rel="stylesheet" href="style.css?v=20261202_confirm">
   <script>
     // Force unregister any legacy service workers and clear cache storage on old devices
     if ('serviceWorker' in navigator) {
@@ -1860,6 +1860,14 @@
 
       <!-- 4. Passport + stamp -->
       <div class="desk-step" data-step="passport" hidden>
+        <div class="desk-confirm" hidden>
+          <div class="desk-confirm-check" aria-hidden="true">✓</div>
+          <div class="desk-confirm-body">
+            <strong class="desk-confirm-title">YOU'RE RSVP'D</strong>
+            <span class="desk-confirm-event">THIRSTYNALIA LAGOS 2026 · 9TH ANNIVERSARY</span>
+            <span class="desk-confirm-when">WEDNESDAY 23 DECEMBER · LA MADISSON EVENT CENTER, LEKKI</span>
+          </div>
+        </div>
         <p class="desk-lead desk-passport-lead"></p>
         <div class="desk-passport-wrap"><canvas id="desk-passport-canvas" width="600" height="800"></canvas><div class="desk-stamp-flash" aria-hidden="true"></div></div>
         <label class="desk-link desk-photo-change" for="desk-photo-change-input" hidden>📸 Change my passport photo<input id="desk-photo-change-input" type="file" accept="image/*" hidden></label>
@@ -2081,7 +2089,7 @@
 
   <script src="passport-render.js?v=20261202_universe"></script>
   <script src="main.js?v=20261202_calm"></script>
-  <script src="passport-desk.js?v=20261202_auto"></script>
+  <script src="passport-desk.js?v=20261202_confirm"></script>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <script>AOS.init({ duration: 1000, once: true });</script>
 </body>

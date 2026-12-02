@@ -22,5 +22,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/mailchimp-subscribe.js": {
+      "maxDuration": 30
+    }
+  }
 }

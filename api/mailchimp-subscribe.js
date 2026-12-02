@@ -64,15 +64,24 @@ export default async function handler(req, res) {
       ] }),
     }).catch((e) => console.error('Mailchimp tags error:', e));
 
-    let journeyTriggered = false;
+    // Trigger the welcome Journey. Brand-new contacts can take a few seconds to become visible
+    // to the Journey, so retry with back-off on "existing emails" errors.
     const trigger = process.env.MAILCHIMP_JOURNEY_TRIGGER || `https://${dc}.api.mailchimp.com/3.0/customer-journeys/journeys/772/steps/2503/actions/trigger`;
-    try {
-      const t = await fetch(trigger, { method: 'POST', headers, body: JSON.stringify({ email_address: email }) });
-      journeyTriggered = t.ok;
-      if (!t.ok) console.error('Mailchimp journey trigger error:', await t.text());
-    } catch (e) { console.error('Mailchimp journey trigger exception:', e); }
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let journeyTriggered = false; let lastError = null;
+    for (const wait of [1200, 2500, 4000]) {
+      await sleep(wait);
+      try {
+        const t = await fetch(trigger, { method: 'POST', headers, body: JSON.stringify({ email_address: email }) });
+        if (t.ok || t.status === 204) { journeyTriggered = true; break; }
+        lastError = await t.text();
+        if (!/existing emails/i.test(lastError)) break; // paused journey etc.: retrying won't help
+      } catch (e) { lastError = String(e); }
+    }
+    if (journeyTriggered) console.log('Mailchimp journey triggered for', email.replace(/^(.{2}).*@/, '$1***@'));
+    else console.error('Mailchimp journey trigger error:', lastError);
 
-    return res.status(200).json({ success: true, journeyTriggered });
+    return res.status(200).json({ success: true, journeyTriggered, error: journeyTriggered ? undefined : lastError });
   } catch (err) {
     console.error('mailchimp-subscribe exception:', err);
     return res.status(200).json({ success: false, error: 'exception' });

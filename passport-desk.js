@@ -103,6 +103,10 @@ document.addEventListener('DOMContentLoaded', () => {
     window.tnPassportData = d;
     window.tnDrawPassport && window.tnDrawPassport(document.getElementById('desk-passport-canvas'), d);
   };
+  const confirmBox = (on, title) => {
+    const box = $('.desk-confirm'); if (!box) return; box.hidden = !on;
+    if (on) { $('.desk-confirm-title').textContent = title; box.classList.remove('go'); void box.offsetWidth; box.classList.add('go'); }
+  };
   const showCard = async (justStamped = false, keepStep = false) => {
     const c = state.card; state.cardMode = true;
     if (!state.photoImg && c.photo) { state.photoImg = await loadImg(c.photo); }
@@ -114,11 +118,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const pastTxt = past.length ? `You've been to <b>${past.map((x) => x.name).join('</b> and <b>')}</b>.` : '';
     const lead = $('.desk-passport-lead');
     if (c.stamped_current) {
+      confirmBox(true, justStamped ? "YOU'RE RSVP'D" : "YOU'RE ALREADY RSVP'D");
       lead.innerHTML = justStamped
-        ? `<b>Welcome back, ${first}! You're RSVP'd.</b> ${pastTxt}<br><span class="desk-event-line">★ ${EVENT_LINE}</span><br>Your passport is stamped. Download it and tag @thirstynalia.`
-        : `<b>Welcome back, ${first}. You've already RSVP'd</b> for the next one.<br><span class="desk-event-line">★ ${EVENT_LINE}</span><br>${pastTxt} See you there.`;
+        ? `<b>Welcome back, ${first}!</b> We found your Thirsty Passport and RSVP'd you for this year's THIRSTYNALIA. Nothing else to do. ${pastTxt} Your passport has the new stamp; download it and tag @thirstynalia.`
+        : `<b>Welcome back, ${first}!</b> You're already on the list for this year's THIRSTYNALIA, so there's nothing else to do. ${pastTxt} See you on the 23rd!`;
       $('.desk-stamp-form').hidden = true;
     } else {
+      confirmBox(false);
       lead.innerHTML = `<b>Welcome back, ${first}!</b> ${pastTxt} Add your WhatsApp number to RSVP for <b>THIRSTYNALIA Lagos 2026</b>.`;
       $('.desk-stamp-form').hidden = false;
     }
@@ -322,7 +328,8 @@ document.addEventListener('DOMContentLoaded', () => {
     toMailchimp({ email: d.email, username: d.name, place_of_thirst: d.city, gender: d.gender, phone: d.phone, kind: 'new' });
     state.cardMode = true;
     renderData({ name: d.name, place: d.city, gender: d.gender, signature: d.name, id: 'T999-NEW', photo: state.photoImg, stamps: [CURRENT], issued: new Date() });
-    $('.desk-passport-lead').innerHTML = `<b>You're in, ${d.name.split(' ')[0]}! You're RSVP'd.</b><br><span class="desk-event-line">★ ${EVENT_LINE}</span><br>Your Thirsty Passport is ready. Download it, tag @thirstynalia, and watch your email for updates.`;
+    confirmBox(true, "YOU'RE RSVP'D");
+    $('.desk-passport-lead').innerHTML = `<b>Welcome to the Thirsty Universe, ${d.name.split(' ')[0]}!</b> Your Thirsty Passport is ready with your first stamp. Download it, tag @thirstynalia, and watch your email for updates.`;
     $('.desk-stamp-form').hidden = true; $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true; $('.desk-photo-change').hidden = true;
     show('passport');
     const fl = $('.desk-stamp-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); haptic([30, 60, 30, 60, 120]);
@@ -468,7 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const openDesk = async () => {
     const { data: { session } } = await sb.auth.getSession();
     open();
-    state.cardMode = false; $('#desk-member-area').hidden = false; $('#desk-signout').hidden = false;
+    state.cardMode = false; $('#desk-member-area').hidden = false; $('#desk-signout').hidden = false; confirmBox(false);
     if (session) { show('passport'); $('.desk-passport-lead').textContent = 'Opening your passport...'; await showPassport(false); }
     else show('lookup');
   };
