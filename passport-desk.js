@@ -103,10 +103,13 @@ document.addEventListener('DOMContentLoaded', () => {
     window.tnPassportData = d;
     window.tnDrawPassport && window.tnDrawPassport(document.getElementById('desk-passport-canvas'), d);
   };
-  const showCard = (justStamped = false) => {
+  const showCard = async (justStamped = false, keepStep = false) => {
     const c = state.card; state.cardMode = true;
+    if (!state.photoImg && c.photo) { state.photoImg = await loadImg(c.photo); }
     renderData({ name: c.username, place: c.place || 'LAGOS', gender: c.gender || '', signature: c.username, id: c.thirsty_id || 'T999-XXXX',
-      photo: null, stamps: c.stamps || [], issued: c.joined ? new Date(c.joined) : new Date() });
+      photo: state.photoImg, stamps: c.stamps || [], issued: c.joined ? new Date(c.joined) : new Date() });
+    $('.desk-photo-change').hidden = !!c.stamped_current;
+    if (keepStep) return;
     const first = (c.username || '').split(' ')[0]; const past = (c.stamps || []).filter((x) => x.slug !== 'thirstynalia-2026');
     const pastTxt = past.length ? `You've been to <b>${past.map((x) => x.name).join('</b> and <b>')}</b>.` : '';
     const lead = $('.desk-passport-lead');
@@ -135,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!card.error && card.data) {
       busy(btn, false);
       if (card.data.found) {
-        state.card = card.data; state.ident = ident; state.mode = 'returning';
+        state.card = card.data; state.ident = ident; state.mode = 'returning'; state.photoImg = null; state.photoBlob = null; state.photoUrl = null;
         state.email = EMAIL_RE.test(ident) ? ident.toLowerCase() : '';
         return showCard(false);
       }
@@ -229,20 +232,41 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ---------- 2b. new passport ----------
-  const photoInput = $('#desk-photo-input');
-  photoInput.addEventListener('change', async () => {
-    const f = photoInput.files && photoInput.files[0]; if (!f) return;
-    if (!/^image\//.test(f.type) || f.size > 12 * 1024 * 1024) return err('new', 'Please choose an image under 12MB.');
-    const img = await loadImg(URL.createObjectURL(f)); if (!img) return err('new', "Couldn't read that image. Try another.");
-    // square-ish crop, max 720px, JPEG
+  const processPhoto = async (f, stepName) => {
+    if (!f) return false;
+    if (!/^image\//.test(f.type) || f.size > 12 * 1024 * 1024) { err(stepName, 'Please choose an image under 12MB.'); return false; }
+    const img = await loadImg(URL.createObjectURL(f)); if (!img) { err(stepName, "Couldn't read that image. Try another."); return false; }
     const size = Math.min(img.width, img.height); const out = Math.min(720, size);
     const c = document.createElement('canvas'); c.width = out; c.height = Math.round(out * 1.25);
     const sh = Math.min(img.height, size * 1.25); const sx = (img.width - size) / 2; const sy = Math.max(0, (img.height - sh) / 4);
     c.getContext('2d').drawImage(img, sx, sy, size, sh, 0, 0, c.width, c.height);
     state.photoBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
     state.photoImg = await loadImg(c.toDataURL('image/jpeg', 0.86));
+    state.photoUrl = null; haptic(20);
+    return true;
+  };
+  // Upload to Storage (rsvp/ folder) and return the public URL; null if it fails (RSVP still goes through)
+  const uploadPhoto = async () => {
+    if (!state.photoBlob) return null;
+    if (state.photoUrl) return state.photoUrl;
+    const id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random().toString(16).slice(2);
+    const path = `rsvp/${id}.jpg`;
+    const up = await sb.storage.from('passports').upload(path, state.photoBlob, { contentType: 'image/jpeg', upsert: false });
+    if (up.error) { console.warn('photo upload failed', up.error); return null; }
+    state.photoUrl = sb.storage.from('passports').getPublicUrl(path).data.publicUrl;
+    return state.photoUrl;
+  };
+  const changeInput = $('#desk-photo-change-input');
+  changeInput.addEventListener('change', async () => {
+    if (!(await processPhoto(changeInput.files && changeInput.files[0], 'passport'))) return;
+    if (state.card) { showCard(false, true); }
+  });
+
+  const photoInput = $('#desk-photo-input');
+  photoInput.addEventListener('change', async () => {
+    const f = photoInput.files && photoInput.files[0]; if (!f) return;
+    if (!(await processPhoto(f, 'new'))) return;
     const prev = $('.desk-photo-img'); prev.src = state.photoImg.src; prev.hidden = false; $('.desk-photo-cta').hidden = true;
-    haptic(20);
   });
 
   $('[data-step="new"]').addEventListener('submit', async (e) => {
@@ -263,14 +287,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const btn = e.submitter || $('[data-step="new"] .desk-btn');
     busy(btn, true, 'MAKING YOUR PASSPORT...');
-    const ok = await saveRsvp({ full_name: d.name.slice(0, 80), email: d.email, phone: d.phone.slice(0, 25), instagram: d.ig || null, city: d.city || null, source: 'new' });
+    const photoUrl = await uploadPhoto();
+    const ok = await saveRsvp({ full_name: d.name.slice(0, 80), email: d.email, phone: d.phone.slice(0, 25), instagram: d.ig || null, city: d.city || null, source: 'new', photo_url: photoUrl });
     busy(btn, false);
     if (!ok) return err('new', 'Could not save your RSVP. Please try again in a moment.');
     toMailchimp({ email: d.email, username: d.name, place_of_thirst: d.city, gender: d.gender, phone: d.phone, kind: 'new' });
     state.cardMode = true;
     renderData({ name: d.name, place: d.city, gender: d.gender, signature: d.name, id: 'T999-NEW', photo: state.photoImg, stamps: [CURRENT], issued: new Date() });
     $('.desk-passport-lead').innerHTML = `<b>You're in, ${d.name.split(' ')[0]}!</b> Your Thirsty Passport is stamped for THIRSTYNALIA Lagos 2026. Watch your email for updates, then download it and tag @thirstynalia.`;
-    $('.desk-stamp-form').hidden = true; $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true;
+    $('.desk-stamp-form').hidden = true; $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true; $('.desk-photo-change').hidden = true;
     show('passport');
     const fl = $('.desk-stamp-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); haptic([30, 60, 30, 60, 120]);
   });
@@ -384,7 +409,8 @@ document.addEventListener('DOMContentLoaded', () => {
         email = email.toLowerCase(); state.email = email;
       }
       busy(btn, true, 'STAMPING...');
-      const ok = await saveRsvp({ full_name: (state.card.username || email.split('@')[0]).slice(0, 80), email, phone: phone.slice(0, 25), city: state.card.place || null, source: 'member' });
+      const photoUrl = await uploadPhoto();
+      const ok = await saveRsvp({ full_name: (state.card.username || email.split('@')[0]).slice(0, 80), email, phone: phone.slice(0, 25), city: state.card.place || null, source: 'member', photo_url: photoUrl });
       if (!ok) { busy(btn, false); return err('passport', 'Could not save your RSVP. Please try again in a moment.'); }
       toMailchimp({ email, username: state.card.username, thirstyclub_id: state.card.thirsty_id, place_of_thirst: state.card.place, gender: state.card.gender, phone, kind: 'member' });
       const fresh = await sb.rpc('member_card', { p_identifier: email });
