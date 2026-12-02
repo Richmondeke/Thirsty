@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   // Free RSVP runs until RSVP_CLOSES_AT; after that every access CTA becomes
   // a paid ticket button pointing at PAYMENT_URL. Edit these two values only.
-  const RSVP_CLOSES_AT = new Date('2026-12-01T23:59:59+01:00'); // WAT
+  const RSVP_CLOSES_AT = new Date('2026-12-03T23:59:59+01:00'); // WAT
   const PAYMENT_URL = ''; // e.g. 'https://paystack.shop/pay/thirstynalia2027' — empty = "tickets dropping soon"
 
   const isRsvpOpen = () => Date.now() < RSVP_CLOSES_AT.getTime();
