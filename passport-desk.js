@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ---------- step navigation ----------
   const steps = Array.from(dlg.querySelectorAll('.desk-step'));
-  const progressFor = { lookup: 1, quick: 2, 'confirm-email': 2, new: 2, code: 2, notice: 2, passport: 3, done: 3 };
+  const progressFor = { save: 3, lookup: 1, quick: 2, 'confirm-email': 2, new: 2, code: 2, notice: 2, passport: 3, done: 3 };
   const show = (name) => {
     steps.forEach((s) => { s.hidden = s.dataset.step !== name; });
     dlg.querySelectorAll('.desk-progress span').forEach((sp) => sp.classList.toggle('on', +sp.dataset.p <= (progressFor[name] || 1)));
@@ -102,6 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderData = (d) => {
     window.tnPassportData = d;
     window.tnDrawPassport && window.tnDrawPassport(document.getElementById('desk-passport-canvas'), d);
+    state.passportBlob = null; setTimeout(() => { prepareBlob && prepareBlob(); }, 250);
   };
   const confirmBox = (on, title) => {
     const box = $('.desk-confirm'); if (!box) return; box.hidden = !on;
@@ -460,11 +461,35 @@ document.addEventListener('DOMContentLoaded', () => {
     if (error || !data?.ok) return err('passport', 'Could not stamp your passport. Please try again.');
     showPassport(true);
   });
-  $('#desk-download').addEventListener('click', () => {
+  // ---------- Save passport (works inside the desk dialog, on phones and in in-app browsers) ----------
+  const passportName = () => `thirsty-passport-${(state.card?.thirsty_id || state.passport?.profile?.thirstyclub_id || 'thirstynalia-2026').replace(/[^a-z0-9-]/gi, '')}.png`;
+  const canvasBlob = () => new Promise((resolve) => {
     const c = document.getElementById('desk-passport-canvas');
-    const id = state.passport?.profile?.thirstyclub_id || state.card?.thirsty_id || 'passport';
-    if (window.showPassportDownloadModal) window.showPassportDownloadModal('PASSPORT READY', 'Download it, post it, and tag @thirstynalia.', c.toDataURL('image/png'), `thirsty-passport-${id}.png`);
+    try { c.toBlob((b) => resolve(b), 'image/png'); } catch (e) { console.warn('canvas export blocked', e); resolve(null); }
   });
+  const prepareBlob = async () => { state.passportBlob = await canvasBlob(); return state.passportBlob; };
+  const savePassport = async () => {
+    const blob = state.passportBlob || await prepareBlob();
+    if (!blob) return err('passport', 'Could not create the image. Please try again.');
+    const name = passportName();
+    const file = new File([blob], name, { type: 'image/png' });
+    const url = URL.createObjectURL(blob);
+    $('.desk-save-img').src = url;
+    // Phones: native share sheet ("Save Image" / "Save to Photos")
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'My Thirsty Passport', text: 'THIRSTYNALIA Lagos 2026 · @thirstynalia' }); haptic([20, 40, 20]); show('save'); return; }
+      catch (e) { if (e && e.name === 'AbortError') { show('save'); return; } }
+    }
+    // Desktop / fallback: real file download
+    const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    haptic([20, 40, 20]);
+    show('save');
+  };
+  $('#desk-download').addEventListener('click', savePassport);
+  $('#desk-save-again').addEventListener('click', savePassport);
+  $('#desk-save-back').addEventListener('click', () => show('passport'));
   $('#desk-member-area').addEventListener('click', () => { close(); window.tnOpenMemberArea && window.tnOpenMemberArea(); });
   $('#desk-signout').addEventListener('click', async () => {
     await sb.auth.signOut(); state.passport = null; state.photoImg = null; window.tnPassportData = null;

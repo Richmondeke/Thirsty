@@ -8019,3 +8019,4 @@ html.tn-anim body.tn-ready .tn26-cta-zone > * { animation: none !important; opac
 .desk-confirm-title { font-family: 'Alfa Slab One', serif; font-weight: 400; font-size: 1.35rem; letter-spacing: .02em; line-height: 1.1; }
 .desk-confirm-event { font-weight: 700; letter-spacing: .06em; font-size: .9rem; color: #f6c21b; }
 .desk-confirm-when { font-weight: 500; letter-spacing: .04em; font-size: .82rem; opacity: .95; }
+.desk-save-img { display: block; width: min(100%, 360px); margin: 0 auto 1rem; border-radius: 12px; box-shadow: 8px 8px 0 #060608; -webkit-touch-callout: default; user-select: auto; }

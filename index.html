@@ -9,7 +9,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="images/favicon.png">
-  <link rel="stylesheet" href="style.css?v=20261202_confirm">
+  <link rel="stylesheet" href="style.css?v=20261202_save">
   <script>
     // Force unregister any legacy service workers and clear cache storage on old devices
     if ('serviceWorker' in navigator) {
@@ -1808,6 +1808,14 @@
         <button type="button" class="desk-link" id="desk-done-close">Done</button>
       </div>
 
+      <!-- Save passport -->
+      <div class="desk-step" data-step="save" hidden>
+        <p class="desk-lead"><b>Your passport is ready.</b> If it didn't save automatically, <b>press and hold the image</b> and choose <b>Save Image / Add to Photos</b>. Then post it and tag @thirstynalia.</p>
+        <img class="desk-save-img" alt="Your Thirsty Passport">
+        <button type="button" class="desk-btn" id="desk-save-again">SAVE AGAIN</button>
+        <button type="button" class="desk-link" id="desk-save-back">Back to my passport</button>
+      </div>
+
       <!-- Notice: custom in-desk message (replaces browser alerts) -->
       <div class="desk-step" data-step="notice" hidden>
         <p class="desk-lead desk-notice-lead"></p>
@@ -2089,7 +2097,7 @@
 
   <script src="passport-render.js?v=20261202_universe"></script>
   <script src="main.js?v=20261202_calm"></script>
-  <script src="passport-desk.js?v=20261202_confirm"></script>
+  <script src="passport-desk.js?v=20261202_save"></script>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <script>AOS.init({ duration: 1000, once: true });</script>
 </body>
