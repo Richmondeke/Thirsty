@@ -62,5 +62,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.thirstynalia.com"
+        }
+      ],
+      "destination": "https://thirstynalia.com/:path*",
+      "permanent": false
+    }
   ]
 }
