@@ -64,13 +64,20 @@ export default async function handler(req, res) {
       ] }),
     }).catch((e) => console.error('Mailchimp tags error:', e));
 
-    // Trigger the welcome Journey. Brand-new contacts can take a few seconds to become visible
-    // to the Journey, so retry with back-off on "existing emails" errors.
+    // Contacts who unsubscribed / were cleaned can't receive Journey emails — say so and stop.
+    const status = member.status;
+    if (status && status !== 'subscribed') {
+      console.error(`Mailchimp journey skipped for ${email.replace(/^(.{2}).*@/, '$1***@')}: contact status is "${status}"`);
+      return res.status(200).json({ success: true, journeyTriggered: false, status });
+    }
+
+    // Trigger the welcome Journey. Brand-new contacts can take a while to become visible
+    // to the Journey, so retry with back-off (up to ~22s) on "existing emails" errors.
     const trigger = process.env.MAILCHIMP_JOURNEY_TRIGGER || `https://${dc}.api.mailchimp.com/3.0/customer-journeys/journeys/772/steps/2503/actions/trigger`;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    let journeyTriggered = false; let lastError = null;
-    for (const wait of [1200, 2500, 4000]) {
-      await sleep(wait);
+    let journeyTriggered = false; let lastError = null; let attempts = 0;
+    for (const wait of [1500, 2500, 3500, 5000, 6000]) {
+      await sleep(wait); attempts++;
       try {
         const t = await fetch(trigger, { method: 'POST', headers, body: JSON.stringify({ email_address: email }) });
         if (t.ok || t.status === 204) { journeyTriggered = true; break; }
@@ -78,8 +85,9 @@ export default async function handler(req, res) {
         if (!/existing emails/i.test(lastError)) break; // paused journey etc.: retrying won't help
       } catch (e) { lastError = String(e); }
     }
-    if (journeyTriggered) console.log('Mailchimp journey triggered for', email.replace(/^(.{2}).*@/, '$1***@'));
-    else console.error('Mailchimp journey trigger error:', lastError);
+    const masked = email.replace(/^(.{2}).*@/, '$1***@');
+    if (journeyTriggered) console.log(`Mailchimp journey triggered for ${masked} (attempt ${attempts}, ${status})`);
+    else console.error(`Mailchimp journey trigger error for ${masked} after ${attempts} attempts (status ${status}, new=${member.timestamp_signup ? 'n' : '?'}):`, lastError);
 
     return res.status(200).json({ success: true, journeyTriggered, error: journeyTriggered ? undefined : lastError });
   } catch (err) {

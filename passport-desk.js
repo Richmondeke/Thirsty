@@ -216,6 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Save to the RSVP list (no account or code needed)
   const saveRsvp = async (row) => {
     const { error } = await sb.from('rsvps').insert({ event: 'THIRSTYNALIA 2026', ...row });
+    state.rsvpDuplicate = !!error && error.code === '23505';
     return !error || error.code === '23505';
   };
 
@@ -329,8 +330,11 @@ document.addEventListener('DOMContentLoaded', () => {
     toMailchimp({ email: d.email, username: d.name, place_of_thirst: d.city, gender: d.gender, phone: d.phone, kind: 'new' });
     state.cardMode = true;
     renderData({ name: d.name, place: d.city, gender: d.gender, signature: d.name, id: 'T999-NEW', photo: state.photoImg, stamps: [CURRENT], issued: new Date() });
-    confirmBox(true, "YOU'RE RSVP'D");
-    $('.desk-passport-lead').innerHTML = `<b>Welcome to the Thirsty Universe, ${d.name.split(' ')[0]}!</b> Your Thirsty Passport is ready with your first stamp. Download it, tag @thirstynalia, and watch your email for updates.`;
+    const again = state.rsvpDuplicate;
+    confirmBox(true, again ? "YOU'RE ALREADY RSVP'D" : "YOU'RE RSVP'D");
+    $('.desk-passport-lead').innerHTML = again
+      ? `<b>Welcome back, ${d.name.split(' ')[0]}!</b> This email is already on the list for THIRSTYNALIA Lagos 2026, so there's nothing else to do. Here's your passport again. Download it and tag @thirstynalia.`
+      : `<b>Welcome to the Thirsty Universe, ${d.name.split(' ')[0]}!</b> Your Thirsty Passport is ready with your first stamp. Download it, tag @thirstynalia, and watch your email for updates.`;
     $('.desk-stamp-form').hidden = true; $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true; $('.desk-photo-change').hidden = true;
     show('passport');
     const fl = $('.desk-stamp-flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); haptic([30, 60, 30, 60, 120]);
