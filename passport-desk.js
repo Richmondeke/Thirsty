@@ -20,6 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const ID_RE = /^t(c)?999-?[a-z0-9]{2,30}$/i;
 
+  // After RSVP closes the desk is passport-only: look up, view and download. No RSVPs.
+  const ticketsMode = () => typeof window.tnIsRsvpOpen === 'function' && !window.tnIsRsvpOpen();
   const state = { mode: null, email: '', ident: '', via: '', hint: '', photoBlob: null, photoImg: null, newDetails: null, passport: null, resendAt: 0 };
 
   // ---------- step navigation ----------
@@ -118,6 +120,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const first = (c.username || '').split(' ')[0]; const past = (c.stamps || []).filter((x) => x.slug !== 'thirstynalia-2026');
     const pastTxt = past.length ? `You've been to <b>${past.map((x) => x.name).join('</b> and <b>')}</b>.` : '';
     const lead = $('.desk-passport-lead');
+    if (ticketsMode()) {
+      confirmBox(false); $('.desk-stamp-form').hidden = true; $('.desk-photo-change').hidden = true; $('#desk-tickets').hidden = false;
+      lead.innerHTML = `<b>Here's your Thirsty Passport, ${first}.</b> ${pastTxt} Download it, post it and ${SOCIALS}. Got your THIRSTYNALIA Lagos 2026 ticket yet?`;
+      $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true;
+      return show('passport');
+    }
+    $('#desk-tickets').hidden = true;
     if (c.stamped_current) {
       confirmBox(true, justStamped ? "YOU'RE RSVP'D" : "YOU'RE ALREADY RSVP'D");
       lead.innerHTML = justStamped
@@ -135,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Returning members are RSVP'd as soon as we find their passport
+  const SOCIALS = 'tag <b>@thirstynalia</b> on Instagram and <b>@thirstyclub999</b> on X';
   const EVENT_LINE = 'THIRSTYNALIA Lagos 2026 · Wednesday 23 December · La Madisson Event Center, Lekki';
   const autoRsvp = async (btn) => {
     const c = state.card;
@@ -169,6 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ident = $('#desk-ident').value.trim();
     if (!EMAIL_RE.test(ident) && !ID_RE.test(ident)) return err('lookup', 'Enter a valid email, or your Thirsty ID (e.g. T999-1234).');
     busy(btn, true, 'CHECKING...');
+    if (ticketsMode()) return findPassportOnly(ident, btn);
     const card = await sb.rpc('member_card', { p_identifier: ident });
     if (!card.error && card.data) {
       busy(btn, false);
@@ -194,6 +205,35 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#desk-email').value = ident.toLowerCase();
     show('new');
   });
+
+  // ---------- passport-only lookup (RSVP closed) ----------
+  const TICKETS_URL = 'https://tix.africa/discover/thirstynalia-2026';
+  const findPassportOnly = async (ident, btn) => {
+    state.photoImg = null; state.photoBlob = null; state.photoUrl = null;
+    const card = await sb.rpc('member_card', { p_identifier: ident });
+    if (!card.error && card.data?.found) {
+      busy(btn, false); state.card = card.data; state.ident = ident; state.mode = 'returning';
+      state.email = EMAIL_RE.test(ident) ? ident.toLowerCase() : '';
+      return showCard(false);
+    }
+    if (EMAIL_RE.test(ident)) {
+      const g = await sb.rpc('rsvp_card', { p_email: ident });
+      busy(btn, false);
+      if (!g.error && g.data?.found) {
+        const d = g.data; const name = d.name || ident.split('@')[0];
+        state.card = null; state.cardMode = true;
+        state.photoImg = d.photo ? await loadImg(d.photo) : null;
+        renderData({ name, place: (d.city || 'LAGOS').toUpperCase(), gender: '', signature: name, id: 'T999-NEW', photo: state.photoImg, stamps: [CURRENT], issued: d.created ? new Date(d.created) : new Date() });
+        confirmBox(false); $('.desk-stamp-form').hidden = true; $('.desk-photo-change').hidden = true; $('#desk-tickets').hidden = false;
+        $('#desk-member-area').hidden = true; $('#desk-signout').hidden = true;
+        $('.desk-passport-lead').innerHTML = `<b>Here's your Thirsty Passport, ${name.split(' ')[0]}.</b> Download it, post it and ${SOCIALS}. Got your THIRSTYNALIA Lagos 2026 ticket yet?`;
+        return show('passport');
+      }
+    } else busy(btn, false);
+    await notice(`We couldn't find a Thirsty Passport for <b>${ident.replace(/[<>&"]/g, '')}</b>. RSVP has closed and THIRSTYNALIA Lagos 2026 tickets are on sale now.`, { ok: '★ GET TICKETS ★' });
+    const w = window.open(TICKETS_URL, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else location.href = TICKETS_URL;
+    show('lookup');
+  };
 
   // ---------- custom in-desk notices (no browser pop-ups) ----------
   const notice = (html, { field = null, ok = 'OK', onOk = null } = {}) => new Promise((resolve) => {
@@ -482,7 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Phones: native share sheet ("Save Image" / "Save to Photos")
     const touch = window.matchMedia('(pointer: coarse)').matches;
     if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'My Thirsty Passport', text: 'THIRSTYNALIA Lagos 2026 · @thirstynalia' }); haptic([20, 40, 20]); show('save'); return; }
+      try { await navigator.share({ files: [file], title: 'My Thirsty Passport', text: 'My Thirsty Passport · THIRSTYNALIA Lagos 2026 · IG @thirstynalia · X @thirstyclub999' }); haptic([20, 40, 20]); show('save'); return; }
       catch (e) { if (e && e.name === 'AbortError') { show('save'); return; } }
     }
     // Desktop / fallback: real file download
@@ -505,8 +545,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const { data: { session } } = await sb.auth.getSession();
     open();
     state.cardMode = false; $('#desk-member-area').hidden = false; $('#desk-signout').hidden = false; confirmBox(false);
-    if (session) { show('passport'); $('.desk-passport-lead').textContent = 'Opening your passport...'; await showPassport(false); }
+    if (session && !ticketsMode()) { show('passport'); $('.desk-passport-lead').textContent = 'Opening your passport...'; await showPassport(false); }
     else show('lookup');
+    if (ticketsMode()) {
+      const ll = document.getElementById('desk-lookup-lead');
+      if (ll) ll.innerHTML = '<b>Find your Thirsty Passport.</b> Enter the email (or Thirsty ID) you used. We\'ll pull up your passport and stamps so you can download it.';
+      $('.desk-progress') && ($('.desk-progress').hidden = true);
+    }
   };
   sb.rpc('passport_desk_version').then(({ data, error }) => {
     if (error || !data) return; // SQL not run yet: keep the simple RSVP form

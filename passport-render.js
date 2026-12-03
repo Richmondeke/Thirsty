@@ -204,6 +204,9 @@
       ctx.fillStyle = 'rgba(29,43,58,.35)'; ctx.textAlign = 'center'; ctx.font = '600 12px Oswald, Arial Narrow, sans-serif';
       ctx.fillText('YOUR EVENT STAMPS APPEAR HERE', px + pw / 2, topY + topH - 30);
     }
+    // official socials
+    ctx.fillStyle = 'rgba(29,43,58,.78)'; ctx.textAlign = 'center'; ctx.font = '700 11px Oswald, Arial Narrow, sans-serif';
+    ctx.fillText('IG @THIRSTYNALIA  ·  X @THIRSTYCLUB999', px + pw / 2, topY + topH - 13);
     ctx.restore();
 
     // ---- Spine / fold ----

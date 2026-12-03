@@ -1782,7 +1782,7 @@
 
       <!-- 1. Lookup -->
       <form class="desk-step" data-step="lookup" novalidate>
-        <p class="desk-lead"><b>RSVP for THIRSTYNALIA Lagos 2026.</b> Enter your email. Been to a Thirsty event before? We'll pull up your passport and stamps. New here? We'll make you one.</p>
+        <p class="desk-lead" id="desk-lookup-lead"><b>RSVP for THIRSTYNALIA Lagos 2026.</b> Enter your email. Been to a Thirsty event before? We'll pull up your passport and stamps. New here? We'll make you one.</p>
         <div class="input-group"><label for="desk-ident">Your email (or Thirsty ID)</label>
           <input id="desk-ident" type="text" inputmode="email" autocomplete="email" placeholder="you@email.com" maxlength="120" required></div>
         <p class="desk-error" role="alert"></p>
@@ -1810,7 +1810,7 @@
 
       <!-- Save passport -->
       <div class="desk-step" data-step="save" hidden>
-        <p class="desk-lead"><b>Your passport is ready.</b> If it didn't save automatically, <b>press and hold the image</b> and choose <b>Save Image / Add to Photos</b>. Then post it and tag @thirstynalia.</p>
+        <p class="desk-lead"><b>Your passport is ready.</b> If it didn't save automatically, <b>press and hold the image</b> and choose <b>Save Image / Add to Photos</b>. Then post it and tag <b>@thirstynalia</b> on Instagram and <b>@thirstyclub999</b> on X.</p>
         <img loading="lazy" decoding="async" class="desk-save-img" alt="Your Thirsty Passport">
         <button type="button" class="desk-btn" id="desk-save-again">SAVE AGAIN</button>
         <button type="button" class="desk-link" id="desk-save-back">Back to my passport</button>
@@ -1886,6 +1886,7 @@
         <p class="desk-error" role="alert"></p>
         <div class="desk-actions">
           <button type="button" class="desk-btn desk-btn-black" id="desk-download">DOWNLOAD PASSPORT</button>
+          <a class="desk-btn desk-tickets" id="desk-tickets" href="https://tix.africa/discover/thirstynalia-2026" target="_blank" rel="noopener noreferrer" hidden>★ GET YOUR THIRSTYNALIA TICKET ★</a>
           <button type="button" class="desk-link" id="desk-member-area">Member area</button>
           <button type="button" class="desk-link" id="desk-signout">Not you? Sign out</button>
         </div>
@@ -2095,9 +2096,9 @@
     </div>
   </div>
 
-  <script src="passport-render.js?v=20261202_universe"></script>
+  <script src="passport-render.js?v=20261203_soc"></script>
   <script src="main.js?v=20261203_tickets"></script>
-  <script src="passport-desk.js?v=20261203_tickets"></script>
+  <script src="passport-desk.js?v=20261203_pponly"></script>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <script>AOS.init({ duration: 1000, once: true });</script>
 </body>
