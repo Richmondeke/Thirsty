@@ -72,8 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   // Free RSVP runs until RSVP_CLOSES_AT; after that every access CTA becomes
   // a paid ticket button pointing at PAYMENT_URL. Edit these two values only.
-  const RSVP_CLOSES_AT = new Date('2026-12-03T23:59:59+01:00'); // WAT
-  const PAYMENT_URL = ''; // e.g. 'https://paystack.shop/pay/thirstynalia2027' — empty = "tickets dropping soon"
+  const RSVP_CLOSES_AT = new Date('2026-12-03T14:50:00+01:00'); // WAT — RSVP closed early, tickets live
+  const PAYMENT_URL = 'https://tix.africa/discover/thirstynalia-2026'; // e.g. 'https://paystack.shop/pay/thirstynalia2027' — empty = "tickets dropping soon"
 
   const isRsvpOpen = () => Date.now() < RSVP_CLOSES_AT.getTime();
   window.tnIsRsvpOpen = isRsvpOpen;
@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.openThirstynaliaAccess = () => {
     if (isRsvpOpen()) return openRsvpModal();
-    if (PAYMENT_URL) return window.open(PAYMENT_URL, '_blank', 'noopener');
+    if (PAYMENT_URL) { const w = window.open(PAYMENT_URL, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else window.location.href = PAYMENT_URL; return; }
     if (window.showCustomNotify) showCustomNotify('RSVP CLOSED', 'Free RSVP for THIRSTYNALIA 2026 has closed. Tickets are dropping soon — stay tuned.', 'warning');
   };
 
@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   // #rsvp deep link: the passport desk takes it if enabled, otherwise the simple form opens
-  if (window.location.hash === '#rsvp') setTimeout(() => { if (!window.tnDeskEnabled) window.openThirstynaliaAccess(); }, 2600);
+  if (window.location.hash === '#rsvp' && isRsvpOpen()) setTimeout(() => { if (!window.tnDeskEnabled) window.openThirstynaliaAccess(); }, 2600);
 
   const rsvpCloseBtn = document.getElementById('rsvp-close-btn');
   if (rsvpCloseBtn) rsvpCloseBtn.addEventListener('click', closeRsvpModal);
@@ -5107,10 +5107,10 @@ window.hidePassportModal = () => {
   const label = () => {
     const isOpen = typeof window.tnIsRsvpOpen !== 'function' || window.tnIsRsvpOpen();
     document.querySelectorAll('.tn-rsvp-trigger').forEach((b) => {
-      b.textContent = isOpen ? (b.closest('.tn-sticky-rsvp') ? '★ RSVP · THIRSTYNALIA LAGOS 2026 ★' : '★ RSVP FOR THIRSTYNALIA LAGOS 2026 ★') : '★ THIRSTYNALIA LAGOS 2026 · TICKETS ★';
+      b.textContent = isOpen ? (b.closest('.tn-sticky-rsvp') ? '★ RSVP · THIRSTYNALIA LAGOS 2026 ★' : '★ RSVP FOR THIRSTYNALIA LAGOS 2026 ★') : (b.closest('.tn-sticky-rsvp') ? '★ BUY TICKETS · LAGOS 2026 ★' : '★ BUY TICKETS · THIRSTYNALIA LAGOS 2026 ★');
     });
   };
-  label(); setInterval(label, 60000);
+  label(); document.addEventListener('DOMContentLoaded', label); window.addEventListener('load', label); setInterval(label, 60000);
   const bar = document.getElementById('tn-sticky-rsvp'); const top = document.getElementById('rsvp-top');
   const desk = document.getElementById('desk-modal'); const foot = document.querySelector('footer');
   if (!bar || !top) return;

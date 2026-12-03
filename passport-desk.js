@@ -521,6 +521,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (passportBtn) {
       passportBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); openDesk(); }, true);
     }
-    if (/[?&]desk=1/.test(location.search) || location.hash === '#rsvp') setTimeout(openDesk, 2300);
+    if ((/[?&]desk=1/.test(location.search) || location.hash === '#rsvp') && (typeof window.tnIsRsvpOpen !== 'function' || window.tnIsRsvpOpen())) setTimeout(openDesk, 2300);
   });
 });
