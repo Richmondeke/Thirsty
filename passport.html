@@ -67,9 +67,9 @@
       <span class="pill">TICKET HOLDERS ONLY</span>
       <label for="f-email">Email you bought your ticket with</label>
       <input id="f-email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" maxlength="120" required>
-      <label for="f-ref">Order number or ticket ID</label>
-      <input id="f-ref" type="text" autocomplete="off" autocapitalize="characters" placeholder="From your tix.africa confirmation email" maxlength="60" required>
-      <p class="hint">It's in the confirmation email tix.africa sent when you bought your ticket.</p>
+      <label for="f-ref">tix.africa Order ID</label>
+      <input id="f-ref" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. 7XK2P9QA1B" maxlength="60" required>
+      <p class="hint">The 10-character Order ID in your tix.africa confirmation email. If someone bought your ticket for you, use <b>your</b> email and their Order ID.</p>
       <p class="err" role="alert"></p>
       <button class="btn" type="submit">FIND MY TICKET</button>
       <a class="link" href="https://tix.africa/discover/thirstynalia-2026" target="_blank" rel="noopener">No ticket yet? Buy on tix.africa</a>
@@ -127,6 +127,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="passport-render.js?v=20261207_ticket"></script>
-  <script src="ticket-passport.js?v=20261207_1"></script>
+  <script src="ticket-passport.js?v=20261207_2"></script>
 </body>
 </html>

@@ -33,12 +33,12 @@
     e.preventDefault();
     const email = $('#f-email').value.trim().toLowerCase(); const ref = $('#f-ref').value.trim();
     if (!EMAIL_RE.test(email)) return err('find', 'Enter the email you used on tix.africa.');
-    if (ref.replace(/[^a-z0-9]/gi, '').length < 3) return err('find', 'Enter the order number or ticket ID from your tix.africa email.');
+    if (ref.replace(/[^a-z0-9]/gi, '').length < 3) return err('find', 'Enter the Order ID from your tix.africa email.');
     const btn = e.submitter || $('[data-step="find"] .btn'); busy(btn, true, 'CHECKING...');
     try {
       state.email = email; state.ref = ref;
       const d = await lookup();
-      if (!d || !d.found) { busy(btn, false); return err('find', "We couldn't match that email and order number to a ticket. Check your tix.africa email. If you only just bought, the list updates regularly, so try again later."); }
+      if (!d || !d.found) { busy(btn, false); return err('find', "We couldn't match that email and Order ID to a ticket. Check your tix.africa email. If you only just bought, the list updates regularly, so try again later."); }
       state.tickets = d.tickets; state.member = d.member || null; busy(btn, false); haptic(20);
       if (state.tickets.length === 1) return openTicket(state.tickets[0]);
       renderPick(); show('pick');

@@ -278,7 +278,7 @@
         phone: find((x) => /phone|mobile|tel/.test(x)),
         ticket_type: find((x) => /ticket (type|name|class|category|tier)/.test(x), (x) => /^(type|tier|category|ticket)$/.test(x)),
         status: find((x) => /status/.test(x)),
-        qty: find((x) => /^(qty|quantity|tickets|number of tickets|no of tickets)$/.test(x)),
+        qty: find((x) => /^(qty|quantity|tickets|number of tickets|no of tickets|tickets purchased|tickets bought|ticket quantity|ticket qty)$/.test(x), (x) => /tickets? (purchased|bought|qty|quantity|count)/.test(x)),
       };
     }
     let pending = null;
@@ -300,7 +300,8 @@
         if (m.ticket_ref > -1 && v(m.ticket_ref)) out.push({ ...base, ticket_ref: v(m.ticket_ref) });
         else {
           const qty = Math.max(1, Math.min(50, parseInt(v(m.qty), 10) || 1));
-          for (let k = 0; k < qty; k++) { const key = base.order_ref; seen[key] = (seen[key] || 0) + 1; out.push({ ...base, ticket_ref: `${base.order_ref}-${seen[key]}` }); }
+          // stable key: order + guest email + n (one order can list several guests; re-exports may reorder rows)
+          for (let k = 0; k < qty; k++) { const key = base.order_ref + '|' + base.email; seen[key] = (seen[key] || 0) + 1; out.push({ ...base, ticket_ref: `${base.order_ref}-${base.email}-${seen[key]}` }); }
         }
       });
       pending = out.filter((x) => x.email.includes('@') && x.ticket_ref);
