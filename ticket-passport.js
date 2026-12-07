@@ -1,0 +1,165 @@
+/* THIRSTYNALIA 2026 — ticket-holder passports (thirstynalia.com/passport)
+ * A buyer proves the ticket with email + order/ticket ref, then creates one passport per ticket
+ * (name + photo, locked). The passport carries the entry QR scanned at /door.
+ */
+(function () {
+  const sb = window.supabase.createClient('https://qnzszxukvugigprimlwi.supabase.co', 'sb_publishable_syk64tdKksD56BZDt7FmZA_0KgZ581e', { auth: { persistSession: false } });
+  const $ = (s) => document.querySelector(s);
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const CURRENT = { slug: 'thirstynalia-2026', name: 'THIRSTYNALIA LAGOS 2026', short_name: '9TH ANNIVERSARY', starts_on: '2026-12-23', city: 'LAGOS', stamp_color: '#d80911', status: 'PAID' };
+  const state = { email: '', ref: '', tickets: [], member: null, ticket: null, photoBlob: null, photoImg: null, blob: null };
+  const haptic = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const loadImg = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+
+  const show = (name) => {
+    document.querySelectorAll('.step').forEach((s) => { s.hidden = s.dataset.step !== name; });
+    document.querySelectorAll('.err').forEach((e) => { e.textContent = ''; });
+    window.scrollTo({ top: name === 'find' ? 0 : document.querySelector('.frame').offsetTop + 120, behavior: 'smooth' });
+  };
+  const err = (step, msg) => { const e = document.querySelector(`[data-step="${step}"] .err`); if (e) e.textContent = msg; haptic([30, 40, 30]); };
+  const busy = (btn, on, txt) => { if (!btn) return; if (on) { btn.dataset.t = btn.textContent; btn.textContent = txt; btn.disabled = true; } else { btn.textContent = btn.dataset.t || btn.textContent; btn.disabled = false; } };
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
+    const to = b.dataset.back; if (to === 'pick' && state.tickets.length < 2) return show('find'); if (to === 'pick') renderPick(); show(to);
+  }));
+
+  // ---------- 1. find ticket ----------
+  const lookup = async () => {
+    const r = await sb.rpc('ticket_lookup', { p_email: state.email, p_ref: state.ref });
+    if (r.error) throw r.error;
+    return r.data;
+  };
+  $('[data-step="find"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#f-email').value.trim().toLowerCase(); const ref = $('#f-ref').value.trim();
+    if (!EMAIL_RE.test(email)) return err('find', 'Enter the email you used on tix.africa.');
+    if (ref.replace(/[^a-z0-9]/gi, '').length < 3) return err('find', 'Enter the order number or ticket ID from your tix.africa email.');
+    const btn = e.submitter || $('[data-step="find"] .btn'); busy(btn, true, 'CHECKING...');
+    try {
+      state.email = email; state.ref = ref;
+      const d = await lookup();
+      if (!d || !d.found) { busy(btn, false); return err('find', "We couldn't match that email and order number to a ticket. Check your tix.africa email. If you only just bought, the list updates regularly, so try again later."); }
+      state.tickets = d.tickets; state.member = d.member || null; busy(btn, false); haptic(20);
+      if (state.tickets.length === 1) return openTicket(state.tickets[0]);
+      renderPick(); show('pick');
+    } catch (ex) { console.warn(ex); busy(btn, false); err('find', 'Something went wrong. Please try again.'); }
+  });
+
+  // ---------- 2. pick ----------
+  const renderPick = () => {
+    $('#pick-title').textContent = `YOUR ${state.tickets.length} TICKETS`;
+    $('#pick-list').innerHTML = state.tickets.map((t, i) => `
+      <div class="card">
+        ${t.photo ? `<img class="ph" src="${esc(t.photo)}" alt="">` : '<span class="ph"></span>'}
+        <div><b>${t.claimed ? esc(t.holder_name) : `Ticket ${i + 1}`}</b><small>${esc(t.ticket_type || 'TICKET')} · ${t.checked_in ? 'CHECKED IN' : t.claimed ? 'PASSPORT READY' : 'NO PASSPORT YET'}</small></div>
+        <button type="button" class="btn go" data-i="${i}">${t.claimed ? 'VIEW' : 'CREATE'}</button>
+      </div>`).join('');
+    $('#pick-list').querySelectorAll('.go').forEach((b) => b.addEventListener('click', () => openTicket(state.tickets[+b.dataset.i])));
+  };
+  const openTicket = (t) => {
+    state.ticket = t;
+    $('#claim-back').hidden = $('#pp-back').hidden = state.tickets.length < 2;
+    if (t.claimed) return showPassport(t, false);
+    // claim form
+    state.photoBlob = null; state.photoImg = null; $('#c-photo').value = '';
+    $('#c-photo-prev').outerHTML = '<span class="ph0" id="c-photo-prev">📷</span>';
+    $('#c-photo-txt').textContent = 'Tap to add a photo. The door team checks this against your face.';
+    const buyerTaken = state.tickets.some((x) => x.is_buyer);
+    const forMeDefault = !buyerTaken && state.tickets.filter((x) => x.claimed).length === 0;
+    $('#c-forme').checked = forMeDefault; $('#c-forme-row').hidden = buyerTaken;
+    const m = state.member;
+    $('#c-name').value = forMeDefault ? (t.buyer_name || (m && m.username) || '') : '';
+    $('#c-city').value = forMeDefault && m && m.place ? m.place : 'Lagos';
+    $('#c-gender').value = forMeDefault && m && m.gender === 'F' ? 'F' : 'M';
+    $('#claim-title').textContent = state.tickets.length > 1 ? `PASSPORT FOR TICKET ${state.tickets.indexOf(t) + 1}` : 'CREATE YOUR PASSPORT';
+    show('claim');
+  };
+  $('#c-forme').addEventListener('change', (e) => {
+    const m = state.member;
+    if (e.target.checked && !$('#c-name').value) $('#c-name').value = state.ticket.buyer_name || (m && m.username) || '';
+    if (!e.target.checked && $('#c-name').value === (state.ticket.buyer_name || (m && m.username))) $('#c-name').value = '';
+  });
+
+  // ---------- 3. claim ----------
+  $('#c-photo').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type) || f.size > 15 * 1024 * 1024) return err('claim', 'Please choose an image under 15MB.');
+    const img = await loadImg(URL.createObjectURL(f)); if (!img) return err('claim', "Couldn't read that image. Try another.");
+    const size = Math.min(img.width, img.height); const out = Math.min(720, size);
+    const c = document.createElement('canvas'); c.width = out; c.height = Math.round(out * 1.25);
+    const sh = Math.min(img.height, size * 1.25); const sx = (img.width - size) / 2; const sy = Math.max(0, (img.height - sh) / 4);
+    c.getContext('2d').drawImage(img, sx, sy, size, sh, 0, 0, c.width, c.height);
+    state.photoBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
+    const url = c.toDataURL('image/jpeg', 0.86); state.photoImg = await loadImg(url);
+    $('#c-photo-prev').outerHTML = `<img id="c-photo-prev" src="${url}" alt="">`;
+    $('#c-photo-txt').textContent = 'Looking good. Tap to change.'; haptic(20);
+    document.querySelector('[data-step="claim"] .err').textContent = '';
+  });
+  $('[data-step="claim"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('#c-name').value.trim().replace(/\s+/g, ' ');
+    if (!state.photoBlob) return err('claim', 'Add a clear photo of your face. It is checked at the door.');
+    if (name.length < 2 || !/\s/.test(name)) return err('claim', 'Enter the full name (first and last) as it appears on the ID.');
+    const btn = e.submitter || $('[data-step="claim"] .btn'); busy(btn, true, 'CREATING...');
+    try {
+      const id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random().toString(16).slice(2);
+      const path = `rsvp/t-${id}.jpg`;
+      const up = await sb.storage.from('passports').upload(path, state.photoBlob, { contentType: 'image/jpeg', upsert: false });
+      if (up.error) throw up.error;
+      const photoUrl = sb.storage.from('passports').getPublicUrl(path).data.publicUrl;
+      const r = await sb.rpc('ticket_claim', { p_email: state.email, p_ref: state.ref, p_ticket_id: state.ticket.id, p_name: name,
+        p_city: $('#c-city').value.trim() || 'Lagos', p_gender: $('#c-gender').value, p_photo_url: photoUrl, p_for_me: $('#c-forme').checked && !$('#c-forme-row').hidden });
+      if (r.error) throw r.error;
+      if (!r.data.ok) {
+        busy(btn, false);
+        if (r.data.error === 'already_claimed') { await refresh(); return err('claim', 'This ticket already has a passport. Go back to view it.'); }
+        return err('claim', r.data.error === 'name' ? 'Enter a valid full name.' : 'Could not create the passport. Please try again.');
+      }
+      await refresh();
+      busy(btn, false); haptic([20, 40, 20]);
+      showPassport(state.tickets.find((x) => x.id === state.ticket.id), true);
+    } catch (ex) { console.warn(ex); busy(btn, false); err('claim', 'Upload failed. Check your connection and try again.'); }
+  });
+  const refresh = async () => { const d = await lookup(); if (d && d.found) { state.tickets = d.tickets; state.member = d.member || null; } };
+
+  // ---------- 4. passport ----------
+  const showPassport = async (t, fresh) => {
+    state.ticket = t; state.blob = null;
+    const m = state.member;
+    const own = t.is_buyer && m;
+    const past = own ? (m.stamps || []).filter((s) => s.slug !== CURRENT.slug && s.status !== 'CANCELLED') : [];
+    const photo = await loadImg(t.photo);
+    try { await Promise.all([document.fonts.load("400 17px 'Alfa Slab One'"), document.fonts.load('700 11px Oswald')]); } catch (e) {}
+    const data = { name: t.holder_name, place: t.holder_city || 'LAGOS', gender: t.holder_gender || '', signature: t.holder_name,
+      id: own && m.thirsty_id ? m.thirsty_id : t.entry_code, photo, stamps: [...past, CURRENT], issued: t.claimed_at ? new Date(t.claimed_at) : new Date(),
+      entry: t.entry_code, ticketType: t.ticket_type };
+    const draw = () => window.tnDrawPassport($('#pp'), data);
+    draw(); window.addEventListener('tn-passport-assets', draw, { once: true });
+    setTimeout(prep, 400);
+    $('#ok-title').textContent = t.checked_in ? 'CHECKED IN · WELCOME' : fresh ? "YOU'RE IN" : 'YOUR ENTRY PASS';
+    const first = String(t.holder_name || '').split(' ')[0];
+    $('#pp-lead').innerHTML = `<b>${fresh ? `Passport created, ${esc(first)}!` : `Here's your passport, ${esc(first)}.`}</b> Entry code <b>${esc(t.entry_code)}</b>. Download it and show the QR code at the door with a valid ID. One scan, one entry. Then post it and tag <b>@thirstynalia</b> on Instagram and <b>@thirstyclub999</b> on X.`;
+    show('passport');
+  };
+
+  // ---------- download (share sheet on phones, PNG on desktop, press-and-hold fallback) ----------
+  const prep = async () => { try { state.blob = await new Promise((r) => $('#pp').toBlob(r, 'image/png')); } catch (e) { state.blob = null; } return state.blob; };
+  const save = async () => {
+    const blob = state.blob || await prep(); if (!blob) return;
+    const fname = `thirsty-passport-${(state.ticket.entry_code || 'tn26').replace(/[^a-z0-9-]/gi, '')}.png`;
+    const file = new File([blob], fname, { type: 'image/png' }); const url = URL.createObjectURL(blob);
+    $('#save-img').src = url;
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'My Thirsty Passport', text: 'My Thirsty Passport · THIRSTYNALIA Lagos 2026 · IG @thirstynalia · X @thirstyclub999' }); haptic([20, 40, 20]); return show('save'); }
+      catch (e) { if (e && e.name === 'AbortError') return show('save'); }
+    }
+    const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    haptic([20, 40, 20]); show('save');
+  };
+  $('#dl').addEventListener('click', save); $('#dl-again').addEventListener('click', save);
+
+  // deep link: /passport?email=...&ref=...
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('email')) $('#f-email').value = qs.get('email');
+  if (qs.get('ref')) $('#f-ref').value = qs.get('ref');
+})();

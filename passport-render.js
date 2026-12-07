@@ -193,8 +193,10 @@
     ctx.fillText('VISAS · STAMPS · ENTRÉES', px + 22, topY + 28);
     ctx.textAlign = 'right'; ctx.fillText(String(3 + (data.stamps?.length || 0)).padStart(2, '0'), px + pw - 22, topY + 28);
     // stamps
-    const stamps = (data.stamps || []).slice(-6);
-    const slots = [[0.27, 0.36], [0.72, 0.33], [0.5, 0.62], [0.24, 0.76], [0.76, 0.74], [0.5, 0.3]];
+    const hasQr = !!(data.entry && window.qrcode);
+    const stamps = (data.stamps || []).slice(hasQr ? -4 : -6);
+    const slots = hasQr ? [[0.2, 0.34], [0.43, 0.6], [0.19, 0.76], [0.44, 0.29]]
+      : [[0.27, 0.36], [0.72, 0.33], [0.5, 0.62], [0.24, 0.76], [0.76, 0.74], [0.5, 0.3]];
     stamps.forEach((s, i) => {
       const [sx, sy] = slots[i % slots.length];
       const r2 = seeded(s.slug + id);
@@ -203,6 +205,25 @@
     if (!stamps.length) {
       ctx.fillStyle = 'rgba(29,43,58,.35)'; ctx.textAlign = 'center'; ctx.font = '600 12px Oswald, Arial Narrow, sans-serif';
       ctx.fillText('YOUR EVENT STAMPS APPEAR HERE', px + pw / 2, topY + topH - 30);
+    }
+    // Entry pass QR (ticket holders): white card on the right of the visa page
+    if (hasQr) {
+      const qr = window.qrcode(0, 'M'); qr.addData(String(data.entry)); qr.make();
+      const n = qr.getModuleCount(); const box = 150; const cell = Math.floor((box - 16) / n); const q = cell * n;
+      const cx0 = px + pw - box - 26, cy0 = topY + 52;
+      ctx.save();
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      roundRect(ctx, cx0, cy0, box, box + 58, 10); ctx.fill(); ctx.stroke();
+      const ox = cx0 + (box - q) / 2, oy = cy0 + (box - q) / 2;
+      ctx.fillStyle = '#060608';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+      ctx.textAlign = 'center'; ctx.fillStyle = '#d80911'; ctx.font = "400 11px 'Alfa Slab One', Georgia, serif";
+      ctx.fillText('ENTRY PASS', cx0 + box / 2, cy0 + box + 14);
+      ctx.fillStyle = INK; ctx.font = "400 17px 'Alfa Slab One', Georgia, serif";
+      ctx.fillText(String(data.entry).toUpperCase(), cx0 + box / 2, cy0 + box + 36);
+      ctx.font = '700 9px Oswald, Arial Narrow, sans-serif'; ctx.fillStyle = 'rgba(29,43,58,.75)';
+      ctx.fillText((data.ticketType ? String(data.ticketType).toUpperCase().slice(0, 22) + ' · ' : '') + 'ONE ENTRY', cx0 + box / 2, cy0 + box + 51);
+      ctx.restore();
     }
     // official socials
     ctx.fillStyle = 'rgba(29,43,58,.78)'; ctx.textAlign = 'center'; ctx.font = '700 11px Oswald, Arial Narrow, sans-serif';

@@ -77,6 +77,30 @@
         <div class="stat"><b id="s-photos">0</b><span>WITH PHOTO</span></div>
         <div class="stat"><b id="s-passports">0</b><span>PASSPORTS IN DATABASE</span></div>
       </div>
+      <div class="card" id="tix-card" style="margin-bottom:22px">
+        <div class="tools">
+          <span class="bar" style="margin:0">★ TICKETS · ENTRY PASSPORTS ★</span>
+          <label class="btn-sm" for="tix-file" style="margin:0;display:inline-block;cursor:pointer;font:700 15px Oswald,sans-serif;letter-spacing:.1em">UPLOAD TIX.AFRICA CSV</label>
+          <input id="tix-file" type="file" accept=".csv,text/csv" hidden>
+          <button class="btn-sm" id="tix-pin" type="button">SET DOOR PIN</button>
+          <a class="btn-sm" href="/door" target="_blank" style="text-decoration:none">OPEN DOOR SCANNER</a>
+          <a class="btn-sm" href="/passport" target="_blank" style="text-decoration:none">PASSPORT PAGE</a>
+        </div>
+        <div class="stats" style="margin-bottom:12px">
+          <div class="stat"><b id="t-tickets">0</b><span>TICKETS IMPORTED</span></div>
+          <div class="stat"><b id="t-claimed">0</b><span>PASSPORTS CREATED</span></div>
+          <div class="stat"><b id="t-unclaimed">0</b><span>NO PASSPORT YET</span></div>
+          <div class="stat"><b id="t-in">0</b><span>CHECKED IN</span></div>
+        </div>
+        <div id="tix-preview" class="hidden" style="background:#fffaf2;border:2.5px solid var(--ink);border-radius:6px;padding:12px;margin-bottom:12px"></div>
+        <div class="tools"><input id="tq" type="search" placeholder="Search ticket holders: name, email, order, code…"></div>
+        <div class="tablewrap" style="max-height:420px;overflow:auto">
+          <table>
+            <thead><tr><th></th><th>TICKET</th><th>ORDER</th><th>BUYER EMAIL</th><th>TYPE</th><th>PASSPORT HOLDER</th><th>ENTRY CODE</th><th>STATUS</th><th></th></tr></thead>
+            <tbody id="trows"><tr><td colspan="9" class="muted">No tickets imported yet. Upload the CSV from tix.africa (Reports → Download CSV).</td></tr></tbody>
+          </table>
+        </div>
+      </div>
       <div class="card">
         <div class="tools">
           <span class="bar" style="margin:0">★ RSVPS · LAGOS 2026 ★</span>
@@ -144,6 +168,7 @@
       $('s-photos').textContent = data.filter((r) => r.photo_url).length;
       const { count } = await sb.from('event_attendance').select('id', { count: 'exact', head: true });
       $('updated').textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Lagos' });
+      loadTickets();
       const pc = await sb.rpc('tn_admin_counts');
       if (!pc.error && pc.data) $('s-passports').textContent = pc.data.passports;
       render();
@@ -184,6 +209,119 @@
       for (let i = 0; i < all.length; i++) { btn.textContent = `SENDING ${i + 1}/${all.length}…`; if (await resend(all[i])) ok++; }
       btn.textContent = `DONE · ${ok}/${all.length} SENT`; timer = setInterval(load, 30000);
     });
+    // ---------- Tickets (tix.africa CSV → ticket_holders) ----------
+    let tix = [];
+    async function loadTickets() {
+      const st = await sb.rpc('tn_admin_ticket_stats');
+      if (!st.error && st.data && !st.data.error) {
+        $('t-tickets').textContent = st.data.tickets; $('t-claimed').textContent = st.data.claimed;
+        $('t-unclaimed').textContent = st.data.tickets - st.data.claimed; $('t-in').textContent = st.data.checked_in;
+      }
+      let rows = [];
+      for (let from = 0; ; from += 1000) {
+        const r = await sb.from('ticket_holders').select('*').order('claimed_at', { ascending: false, nullsFirst: false }).order('ticket_ref').range(from, from + 999);
+        if (r.error) break; rows = rows.concat(r.data); if (r.data.length < 1000) break;
+      }
+      tix = rows; renderTickets();
+    }
+    function renderTickets() {
+      const q = $('tq').value.trim().toLowerCase();
+      const rows = tix.filter((t) => !q || [t.ticket_ref, t.order_ref, t.email, t.buyer_name, t.holder_name, t.entry_code, t.phone].some((v) => String(v || '').toLowerCase().includes(q)));
+      if (!tix.length) return;
+      $('trows').innerHTML = rows.slice(0, 1500).map((t) => `<tr>
+        <td>${t.photo_url ? `<img class="ph" src="${esc(t.photo_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}</td>
+        <td>${esc(t.ticket_ref)}</td><td>${esc(t.order_ref || '')}</td><td>${esc(t.email)}</td><td>${esc(t.ticket_type || '')}</td>
+        <td><b>${esc(t.holder_name || '')}</b>${t.is_buyer ? ' <span class="tag t-member">BUYER</span>' : ''}</td><td>${esc(t.entry_code || '')}</td>
+        <td>${t.status === 'void' ? '<span class="tag t-other">VOID</span>' : t.checked_in_at ? `<span class="tag t-member">IN ${when(t.checked_in_at)}</span>` : t.claimed_at ? '<span class="tag t-new">PASSPORT READY</span>' : '<span class="muted">no passport</span>'}</td>
+        <td>${t.claimed_at ? `<button class="btn-sm treset" data-id="${esc(t.id)}" type="button">RESET</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No tickets match.</td></tr>';
+    }
+    $('tq').addEventListener('input', renderTickets);
+    document.addEventListener('click', async (e) => {
+      const b = e.target.closest('.treset'); if (!b) return;
+      const t = tix.find((x) => x.id === b.dataset.id);
+      if (!confirm(`Reset the passport for ${t.holder_name} (${t.entry_code})? Their QR stops working and the buyer can create a new passport for this ticket.`)) return;
+      await sb.rpc('tn_admin_reset_ticket', { p_ticket_id: t.id }); loadTickets();
+    });
+    $('tix-pin').addEventListener('click', async () => {
+      const pin = prompt('Set the door PIN the venue team will type into /door (at least 6 characters):');
+      if (!pin) return;
+      const r = await sb.rpc('tn_admin_set_door_pin', { p_pin: pin.trim() });
+      alert(r.error || r.data.error ? 'Could not set PIN: ' + (r.error ? r.error.message : r.data.error) : 'Door PIN saved. Share it only with the door team.');
+    });
+
+    // CSV parsing (quotes, commas, newlines in quotes)
+    function parseCSV(text) {
+      const rows = []; let row = []; let cell = ''; let q = false;
+      text = text.replace(/^﻿/, '');
+      const delim = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+        else if (c === '"') q = true;
+        else if (c === delim) { row.push(cell); cell = ''; }
+        else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+        else cell += c;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter((r) => r.some((v) => String(v).trim()));
+    }
+    function mapColumns(head) {
+      const h = head.map((x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+      const find = (...tests) => { for (const t of tests) { const i = h.findIndex(t); if (i > -1) return i; } return -1; };
+      const has = (x, ...w) => w.every((k) => x.includes(k));
+      return {
+        email: find((x) => has(x, 'email') && /buyer|customer|purchaser|order|billing/.test(x), (x) => has(x, 'email')),
+        ticket_ref: find((x) => /ticket/.test(x) && /\b(id|code|number|no|ref|reference|barcode|serial)\b/.test(x), (x) => /barcode|qr|serial/.test(x), (x) => /\battendee id\b/.test(x)),
+        order_ref: find((x) => /order/.test(x) && /\b(id|number|no|ref|reference|code)\b/.test(x), (x) => /^order$/.test(x), (x) => /transaction|reference|booking/.test(x)),
+        name: find((x) => /buyer|customer|purchaser/.test(x) && has(x, 'name'), (x) => /^(full )?name$/.test(x), (x) => /attendee/.test(x) && has(x, 'name'), (x) => has(x, 'name') && !/ticket|event|first|last/.test(x)),
+        first: find((x) => has(x, 'first') && has(x, 'name')), last: find((x) => (has(x, 'last') || has(x, 'surname')) && (has(x, 'name') || x === 'surname')),
+        phone: find((x) => /phone|mobile|tel/.test(x)),
+        ticket_type: find((x) => /ticket (type|name|class|category|tier)/.test(x), (x) => /^(type|tier|category|ticket)$/.test(x)),
+        status: find((x) => /status/.test(x)),
+        qty: find((x) => /^(qty|quantity|tickets|number of tickets|no of tickets)$/.test(x)),
+      };
+    }
+    let pending = null;
+    $('tix-file').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const rows = parseCSV(await f.text()); e.target.value = '';
+      const box = $('tix-preview'); box.classList.remove('hidden');
+      if (rows.length < 2) { box.innerHTML = '<b>That file has no rows.</b>'; return; }
+      const head = rows[0]; const m = mapColumns(head); const col = (i) => i > -1 ? esc(head[i]) : '<span style="color:var(--red)">not found</span>';
+      if (m.email < 0 || (m.ticket_ref < 0 && m.order_ref < 0)) {
+        box.innerHTML = `<b style="color:var(--red)">Couldn't find the email and order/ticket columns in this CSV.</b><br>Columns in the file: ${head.map(esc).join(' · ')}<br>Send this file to Claude to adjust the importer.`; return;
+      }
+      const out = []; const seen = {};
+      rows.slice(1).forEach((r) => {
+        const v = (i) => i > -1 ? String(r[i] ?? '').trim() : '';
+        const name = v(m.name) || [v(m.first), v(m.last)].filter(Boolean).join(' ');
+        const st = /refund|cancel|void|fail|declin|revers|pending|abandon/i.test(v(m.status)) ? 'void' : 'valid';
+        const base = { order_ref: v(m.order_ref), email: v(m.email).toLowerCase(), buyer_name: name, phone: v(m.phone), ticket_type: v(m.ticket_type), status: st };
+        if (m.ticket_ref > -1 && v(m.ticket_ref)) out.push({ ...base, ticket_ref: v(m.ticket_ref) });
+        else {
+          const qty = Math.max(1, Math.min(50, parseInt(v(m.qty), 10) || 1));
+          for (let k = 0; k < qty; k++) { const key = base.order_ref; seen[key] = (seen[key] || 0) + 1; out.push({ ...base, ticket_ref: `${base.order_ref}-${seen[key]}` }); }
+        }
+      });
+      pending = out.filter((x) => x.email.includes('@') && x.ticket_ref);
+      const voids = pending.filter((x) => x.status === 'void').length;
+      box.innerHTML = `<b>${esc(f.name)}</b>: ${pending.length} tickets found${voids ? ` (${voids} refunded/cancelled will be marked VOID)` : ''}.<br>
+        Email: ${col(m.email)} · Order: ${col(m.order_ref)} · Ticket ID: ${col(m.ticket_ref)}${m.ticket_ref < 0 ? ' (one ticket per order row' + (m.qty > -1 ? ', expanded by quantity' : '') + ')' : ''} · Name: ${m.name > -1 ? col(m.name) : (m.first > -1 ? col(m.first) + ' + ' + col(m.last) : col(-1))} · Type: ${col(m.ticket_type)} · Status: ${col(m.status)}<br>
+        Example: ${pending.slice(0, 2).map((x) => `${esc(x.buyer_name)} &lt;${esc(x.email)}&gt; order ${esc(x.order_ref)} ticket ${esc(x.ticket_ref)}`).join(' | ')}<br>
+        <button class="btn-sm" id="tix-go" type="button" style="margin-top:8px">IMPORT ${pending.length} TICKETS</button> <span class="rs" id="tix-res"></span>`;
+      $('tix-go').addEventListener('click', async () => {
+        const btn = $('tix-go'); btn.disabled = true; let ins = 0, upd = 0, skip = 0;
+        for (let i = 0; i < pending.length; i += 400) {
+          btn.textContent = `IMPORTING ${Math.min(i + 400, pending.length)}/${pending.length}…`;
+          const r = await sb.rpc('tn_admin_import_tickets', { p_rows: pending.slice(i, i + 400) });
+          if (r.error || r.data.error) { $('tix-res').textContent = '✗ ' + (r.error ? r.error.message : r.data.error); btn.disabled = false; return; }
+          ins += r.data.inserted; upd += r.data.updated; skip += r.data.skipped;
+        }
+        btn.textContent = 'DONE'; $('tix-res').textContent = `✓ ${ins} new, ${upd} updated${skip ? `, ${skip} skipped` : ''}`; $('tix-res').style.color = '#1fae4b';
+        loadTickets();
+      });
+    });
+
     $('q').addEventListener('input', render); $('f').addEventListener('change', render);
     $('csv').addEventListener('click', () => {
       const head = ['time', 'name', 'email', 'phone', 'city', 'type', 'instagram', 'photo_url'];
