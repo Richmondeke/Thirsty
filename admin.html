@@ -85,13 +85,17 @@
           <button class="btn-sm" id="tix-pin" type="button">SET DOOR PIN</button>
           <a class="btn-sm" href="/door" target="_blank" style="text-decoration:none">OPEN DOOR SCANNER</a>
           <a class="btn-sm" href="/passport" target="_blank" style="text-decoration:none">PASSPORT PAGE</a>
+          <button class="btn-sm" id="sale-alerts" type="button">🔔 ENABLE SALE ALERTS</button>
         </div>
         <div class="stats" style="margin-bottom:12px">
           <div class="stat"><b id="t-tickets">0</b><span>TICKETS IMPORTED</span></div>
           <div class="stat"><b id="t-claimed">0</b><span>PASSPORTS CREATED</span></div>
           <div class="stat"><b id="t-unclaimed">0</b><span>NO PASSPORT YET</span></div>
           <div class="stat"><b id="t-in">0</b><span>CHECKED IN</span></div>
+          <div class="stat"><b id="t-web">0</b><span>SOLD ON SITE (PAYSTACK)</span></div>
+          <div class="stat"><b id="t-rev">₦0</b><span>SITE REVENUE</span></div>
         </div>
+        <div id="sales-feed" class="hidden" style="background:#fffaf2;border:2.5px solid var(--ink);border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:14px"></div>
         <div id="tix-preview" class="hidden" style="background:#fffaf2;border:2.5px solid var(--ink);border-radius:6px;padding:12px;margin-bottom:12px"></div>
         <div class="tools"><input id="tq" type="search" placeholder="Search ticket holders: name, email, order, code…"></div>
         <div class="tablewrap" style="max-height:420px;overflow:auto">
@@ -211,7 +215,36 @@
     });
     // ---------- Tickets (tix.africa CSV → ticket_holders) ----------
     let tix = [];
+    // ---------- live Paystack sales + alerts (while this page is open) ----------
+    let seenSales = null;
+    const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach((t, i) => { const o = a.createOscillator(); const g = a.createGain(); o.frequency.value = i ? 1320 : 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .16); o.start(a.currentTime + t); o.stop(a.currentTime + t + .17); }); } catch (e) {} };
+    async function loadSales() {
+      const r = await sb.from('ticket_orders').select('reference,buyer_name,email,qty,tier_name,amount_kobo,paid_at').eq('status', 'paid').order('paid_at', { ascending: false }).limit(1000);
+      if (r.error) return;
+      const sold = r.data.reduce((n, o) => n + o.qty, 0); const rev = r.data.reduce((n, o) => n + Number(o.amount_kobo), 0) / 100;
+      $('t-web').textContent = sold; $('t-rev').textContent = '₦' + rev.toLocaleString('en-NG');
+      const feed = $('sales-feed');
+      if (r.data.length) { feed.classList.remove('hidden'); feed.innerHTML = '<b>LATEST SITE SALES</b><br>' + r.data.slice(0, 6).map((o) => `${when(o.paid_at)} · <b>${esc(o.buyer_name)}</b> · ${o.qty} × ${esc(o.tier_name)} · ₦${(o.amount_kobo / 100).toLocaleString('en-NG')} · ${esc(o.reference)}`).join('<br>'); }
+      const fresh = seenSales ? r.data.filter((o) => !seenSales.has(o.reference)) : [];
+      seenSales = new Set(r.data.map((o) => o.reference));
+      fresh.reverse().forEach((o) => {
+        beep();
+        const msg = `${o.buyer_name}: ${o.qty} × ${o.tier_name} · ₦${(o.amount_kobo / 100).toLocaleString('en-NG')}`;
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('🎟️ New THIRSTYNALIA ticket sale', { body: msg, tag: o.reference, icon: '/images/favicon.png' }); } catch (e) {}
+        document.title = '🎟️ NEW SALE · THIRSTYNALIA Admin'; setTimeout(() => { document.title = 'THIRSTYNALIA 2026 · Admin'; }, 15000);
+      });
+    }
+    $('sale-alerts').addEventListener('click', async () => {
+      beep();
+      if (!window.Notification) return alert('This browser does not support notifications. Keep this tab open and you will hear a chime on each sale.');
+      const p = await Notification.requestPermission();
+      $('sale-alerts').textContent = p === 'granted' ? '🔔 SALE ALERTS ON' : '🔕 ALERTS BLOCKED';
+      if (p === 'granted') new Notification('Sale alerts are on', { body: 'You will get a notification and a chime for every ticket sold on thirstynalia.com while this page is open.', icon: '/images/favicon.png' });
+    });
+    if (window.Notification && Notification.permission === 'granted') $('sale-alerts').textContent = '🔔 SALE ALERTS ON';
+
     async function loadTickets() {
+      loadSales();
       const st = await sb.rpc('tn_admin_ticket_stats');
       if (!st.error && st.data && !st.data.error) {
         $('t-tickets').textContent = st.data.tickets; $('t-claimed').textContent = st.data.claimed;
