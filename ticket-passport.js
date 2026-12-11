@@ -162,4 +162,5 @@
   const qs = new URLSearchParams(location.search);
   if (qs.get('email')) $('#f-email').value = qs.get('email');
   if (qs.get('ref')) $('#f-ref').value = qs.get('ref');
+  if (qs.get('email') && qs.get('ref')) setTimeout(() => $('[data-step="find"]').requestSubmit(), 300);
 })();

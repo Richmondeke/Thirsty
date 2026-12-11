@@ -1,0 +1,64 @@
+/**
+ * Shared helpers for on-site ticket sales (Paystack). Files starting with "_" are not deployed as endpoints.
+ *
+ * Vercel env vars (project "thirsty"):
+ *   PAYSTACK_SECRET_KEY  — live secret key (server only)
+ *   PAYSTACK_PUBLIC_KEY  — live public key
+ *   TN_SERVER_KEY        — lets these functions create/confirm orders in Supabase (hash in tn_settings)
+ *   TN_TEST_CODE         — optional; unlocks the hidden ₦100 TEST tier at /tickets?test=<code>
+ */
+import crypto from 'node:crypto';
+
+// ---- Ticket tiers: the ONLY place prices live. Amounts in Naira. on_sale:false hides a tier. ----
+export const TIERS = [
+  { id: 'ga', name: 'GENERAL ADMISSION (EARLY BIRD)', short: 'GENERAL ADMISSION', price: null, on_sale: true,
+    blurb: 'Entry to THIRSTYNALIA Lagos 2026.' },
+  { id: 'all-access', name: 'ALL ACCESS (EARLY BIRD)', short: 'ALL ACCESS', price: null, on_sale: true,
+    blurb: 'Entry plus all-access areas.' },
+  { id: 'vip', name: 'VIP (EARLY BIRD)', short: 'VIP', price: null, on_sale: true,
+    blurb: 'VIP entry and VIP area.' },
+];
+export const TEST_TIER = { id: 'test', name: 'TEST TICKET (NOT VALID FOR ENTRY)', short: 'TEST ₦100', price: 100, on_sale: true, blurb: 'Internal payment test only.' };
+export const MAX_PER_ORDER = 10;
+
+export const sellable = (includeTest) => [...TIERS.filter((t) => t.on_sale && Number(t.price) > 0), ...(includeTest ? [TEST_TIER] : [])];
+export const testAllowed = (code) => !!process.env.TN_TEST_CODE && !!code && safeEqual(String(code), process.env.TN_TEST_CODE);
+export function safeEqual(a, b) { const x = Buffer.from(a); const y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); }
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const newReference = () => {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const bytes = crypto.randomBytes(8);
+  return 'TN' + Array.from(bytes, (b) => A[b % A.length]).join('');   // e.g. TN7XK2P9QA — shown as the Order ID
+};
+
+const SB_URL = 'https://qnzszxukvugigprimlwi.supabase.co';
+const SB_ANON = 'sb_publishable_syk64tdKksD56BZDt7FmZA_0KgZ581e';
+export async function orderRpc(action, order) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/tn_server_order`, {
+    method: 'POST', headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_key: process.env.TN_SERVER_KEY || '', p_action: action, p_order: order }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`orders db ${r.status}: ${JSON.stringify(j).slice(0, 200)}`);
+  return j;
+}
+
+export async function paystack(path, init = {}) {
+  const r = await fetch(`https://api.paystack.co${path}`, {
+    ...init, headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+  });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok && j.status === true, status: r.status, data: j.data, message: j.message };
+}
+
+// Verify with Paystack and, if paid in full, mark the order paid (issues tickets; safe to call repeatedly)
+export async function confirmReference(reference) {
+  const v = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`);
+  if (!v.ok || !v.data) return { paid: false, state: 'unknown', message: v.message };
+  const d = v.data;
+  if (d.status !== 'success') return { paid: false, state: d.status };            // abandoned, failed, ongoing…
+  if (d.currency !== 'NGN') return { paid: false, state: 'bad_currency' };
+  const res = await orderRpc('paid', { reference, amount_kobo: d.amount, paystack_id: d.id, channel: d.channel, paid_at: d.paid_at || d.paidAt });
+  if (res.error) { console.error('confirm failed', reference, res); return { paid: false, state: res.error }; }
+  return { paid: true, order: res };
+}

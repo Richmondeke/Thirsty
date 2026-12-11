@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Tickets · THIRSTYNALIA Lagos 2026</title>
+  <meta name="description" content="Buy THIRSTYNALIA Lagos 2026 tickets. 9th Anniversary, Wed 23 Dec, La Madisson Event Center, Lekki.">
+  <meta property="og:title" content="Tickets · THIRSTYNALIA Lagos 2026">
+  <meta property="og:description" content="9th Anniversary · Wed 23 Dec · La Madisson, Lekki. Get your tickets.">
+  <meta property="og:image" content="https://thirstynalia.com/images/tn26-lockup.jpg">
+  <link rel="icon" href="images/favicon.png">
+  <style>
+    @font-face { font-family: 'Alfa Slab One'; src: url('fonts/alfa-slab-one-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    :root { --red: #d80911; --yellow: #f6c21b; --gold: #e09a28; --cream: #ece0d0; --paper: #f4ead9; --ink: #060608; --green: #1f8f45; }
+    * { box-sizing: border-box; } html, body { margin: 0; }
+    body { background: var(--red); color: var(--ink); font-family: 'Oswald', Arial Narrow, sans-serif; min-height: 100vh; padding: 14px 12px 40px; }
+    .frame { max-width: 560px; margin: 0 auto; background: var(--cream); border: 4px solid var(--yellow); outline: 4px solid var(--ink); border-radius: 18px; padding: 18px 16px 26px; box-shadow: 10px 10px 0 rgba(6,6,8,.55); }
+    .lockup { display: block; width: 100%; max-width: 420px; margin: 0 auto 6px; border-radius: 10px; border: 3px solid var(--ink); }
+    h1 { font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; text-align: center; margin: 14px 0 4px; font-size: clamp(24px, 6.5vw, 32px); color: var(--red); text-shadow: 2px 2px 0 var(--yellow); }
+    .sub { text-align: center; margin: 0 0 16px; font-weight: 700; letter-spacing: .06em; font-size: 14px; }
+    .step[hidden] { display: none !important; }
+    .tier { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; padding: 14px; margin-top: 12px; cursor: pointer; position: relative; }
+    .tier input { position: absolute; opacity: 0; pointer-events: none; }
+    .tier .dot { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--ink); flex: none; display: grid; place-items: center; background: #fff; }
+    .tier.sel { background: #fff3c4; box-shadow: 5px 5px 0 var(--ink); }
+    .tier.sel .dot::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
+    .tier b { display: block; font-size: 18px; letter-spacing: .02em; }
+    .tier small { display: block; font-size: 13px; font-weight: 500; opacity: .8; }
+    .tier .price { margin-left: auto; font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; font-size: 20px; color: var(--red); white-space: nowrap; }
+    label { display: block; font-weight: 700; letter-spacing: .12em; font-size: 12px; margin: 16px 0 6px; }
+    input[type=text], input[type=email], input[type=tel] { width: 100%; padding: 13px 12px; border: 3px solid var(--ink); border-radius: 6px; background: #fffaf2; font: 500 17px 'Oswald', sans-serif; color: var(--ink); }
+    input:focus { outline: 3px solid var(--yellow); outline-offset: 1px; }
+    .qty { display: flex; align-items: center; gap: 0; border: 3px solid var(--ink); border-radius: 8px; overflow: hidden; width: fit-content; background: #fffaf2; }
+    .qty button { width: 52px; height: 50px; border: 0; background: var(--ink); color: var(--gold); font: 700 26px 'Oswald', sans-serif; cursor: pointer; }
+    .qty span { min-width: 64px; text-align: center; font: 700 22px 'Oswald', sans-serif; }
+    .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 18px; padding-top: 14px; border-top: 3px dashed var(--ink); font-weight: 700; letter-spacing: .08em; }
+    .total b { font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; font-size: 28px; color: var(--red); letter-spacing: 0; }
+    .btn { display: block; width: 100%; margin-top: 16px; padding: 16px; font: 700 18px 'Oswald', sans-serif; letter-spacing: .1em; color: var(--cream); background: var(--red); border: 3px solid var(--yellow); border-radius: 6px; box-shadow: 0 0 0 3px var(--red), 5px 5px 0 3px var(--ink); cursor: pointer; text-align: center; text-decoration: none; }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .btn-black { background: var(--ink); color: var(--gold); border-color: var(--gold); box-shadow: 0 0 0 3px var(--ink), 5px 5px 0 3px rgba(6,6,8,.4); }
+    .err { color: var(--red); font-weight: 700; min-height: 1.2em; margin: 12px 0 0; }
+    .note { font-size: 13px; font-weight: 500; opacity: .8; margin: 12px 0 0; text-align: center; line-height: 1.4; }
+    .ok { background: var(--green); color: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 16px; text-align: center; }
+    .ok i { font-style: normal; font-size: 40px; display: block; }
+    .ok b { display: block; font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; font-size: 24px; margin: 4px 0; }
+    .orderid { background: var(--ink); color: var(--yellow); font: 400 26px 'Alfa Slab One', Georgia, serif; letter-spacing: .06em; text-align: center; padding: 12px; border-radius: 10px; margin: 14px 0 4px; user-select: all; }
+    .lead { font-size: 16px; line-height: 1.5; font-weight: 500; margin: 14px 0 0; }
+    .spin { width: 46px; height: 46px; border: 6px solid var(--paper); border-top-color: var(--red); border-radius: 50%; margin: 20px auto; animation: s 1s linear infinite; } @keyframes s { to { transform: rotate(360deg); } }
+    footer { text-align: center; color: var(--cream); font-weight: 700; letter-spacing: .08em; font-size: 13px; margin-top: 18px; } footer a { color: var(--yellow); }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <img class="lockup" src="images/tn26-lockup.jpg" alt="THIRSTYNALIA Lagos 2026: 9th Anniversary">
+    <h1>★ GET TICKETS ★</h1>
+    <p class="sub">WED 23 DEC · LA MADISSON EVENT CENTER, LEKKI</p>
+
+    <form class="step" data-step="buy" novalidate>
+      <div id="tiers"><div class="spin"></div></div>
+      <label>How many tickets?</label>
+      <div class="qty"><button type="button" id="minus" aria-label="Fewer">−</button><span id="qty">1</span><button type="button" id="plus" aria-label="More">+</button></div>
+      <label for="b-name">Full name</label>
+      <input id="b-name" type="text" autocomplete="name" maxlength="80" required>
+      <label for="b-email">Email (your Order ID and receipt go here)</label>
+      <input id="b-email" type="email" inputmode="email" autocomplete="email" maxlength="120" required>
+      <label for="b-phone">Phone number</label>
+      <input id="b-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0803 000 0000" required>
+      <div class="total"><span>TOTAL</span><b id="total">₦0</b></div>
+      <p class="err" role="alert"></p>
+      <button class="btn" type="submit" id="pay">PAY WITH PAYSTACK</button>
+      <p class="note">Card, bank transfer or USSD via Paystack. After paying you'll create a Thirsty Passport for each ticket. The passport is your entry pass.</p>
+    </form>
+
+    <div class="step" data-step="wait" hidden>
+      <div class="spin"></div>
+      <p class="lead" style="text-align:center" id="wait-msg">Confirming your payment…</p>
+    </div>
+
+    <div class="step" data-step="done" hidden>
+      <div class="ok"><i>✓</i><b>PAYMENT CONFIRMED</b><span id="done-sum"></span></div>
+      <div class="orderid" id="done-ref"></div>
+      <p class="note" style="margin-top:4px">Your Order ID. Screenshot it. It's also on your Paystack receipt.</p>
+      <p class="lead"><b>Next step: create your Thirsty Passport.</b> It's your entry pass at the door. Each ticket gets its own passport with that guest's name and photo.</p>
+      <a class="btn" id="done-pass" href="/passport">CREATE MY PASSPORT</a>
+    </div>
+
+    <div class="step" data-step="fail" hidden>
+      <p class="lead" id="fail-msg"><b>Payment not completed.</b> You have not been charged for tickets.</p>
+      <button class="btn btn-black" type="button" id="retry">TRY AGAIN</button>
+    </div>
+  </main>
+  <footer>Questions? IG <a href="https://instagram.com/thirstynalia" target="_blank" rel="noopener">@thirstynalia</a> · X <a href="https://x.com/thirstyclub999" target="_blank" rel="noopener">@thirstyclub999</a></footer>
+  <script src="https://js.paystack.co/v2/inline.js"></script>
+  <script src="tickets.js?v=20261211_1"></script>
+</body>
+</html>
