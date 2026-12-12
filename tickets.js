@@ -10,20 +10,32 @@
   const err = (m) => { $('[data-step="buy"] .err').textContent = m || ''; };
   const haptic = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
-  const total = () => { $('#total').textContent = state.tier ? naira(state.tier.price * state.qty) : '₦0'; $('#qty').textContent = state.qty; };
+  const maxUnits = () => Math.max(1, Math.floor(state.max / ((state.tier && state.tier.seats) || 1)));
+  const total = () => {
+    if (state.tier) state.qty = Math.min(state.qty, maxUnits());
+    const seats = (state.tier && state.tier.seats) || 1; const tickets = state.qty * seats;
+    $('#total').textContent = state.tier ? naira(state.tier.price * state.qty) : '₦0';
+    $('#qty').textContent = state.qty;
+    $('#qty-label').textContent = seats > 1 ? `How many groups? (${tickets} tickets)` : 'How many tickets?';
+  };
+  const tierRow = (t, sel) => t.sold_out
+    ? `<div class="tier off"><span class="dot"></span><span><b>${esc(t.short)}</b><small>Early bird</small></span><span class="price">SOLD OUT</span></div>`
+    : `<label class="tier${sel ? ' sel' : ''}"><input type="radio" name="tier" value="${esc(t.id)}"${sel ? ' checked' : ''}><span class="dot"></span><span><b>${esc(t.short)}</b><small>${esc(t.blurb || '')}</small></span><span class="price">${naira(t.price)}</span></label>`;
   const renderTiers = () => {
-    if (!state.tiers.length) { $('#tiers').innerHTML = '<p class="lead" style="text-align:center"><b>Tickets go on sale here very soon.</b></p>'; $('#pay').disabled = true; return; }
-    $('#tiers').innerHTML = state.tiers.map((t, i) => `<label class="tier${i === 0 ? ' sel' : ''}"><input type="radio" name="tier" value="${esc(t.id)}"${i === 0 ? ' checked' : ''}><span class="dot"></span><span><b>${esc(t.short)}</b><small>${esc(t.blurb || '')}</small></span><span class="price">${naira(t.price)}</span></label>`).join('');
-    state.tier = state.tiers[0];
+    const live = state.tiers.filter((t) => !t.sold_out); const out = state.tiers.filter((t) => t.sold_out);
+    if (!live.length) { $('#tiers').innerHTML = '<p class="lead" style="text-align:center"><b>Tickets go on sale here very soon.</b></p>' + out.map((t) => tierRow(t)).join(''); $('#pay').disabled = true; return; }
+    const group = (label, list) => list.length ? `<p class="grp">${label}</p>` + list.map((t) => tierRow(t, t === live[0])).join('') : '';
+    $('#tiers').innerHTML = group('SINGLE TICKETS', live.filter((t) => (t.seats || 1) === 1)) + group('GROUPS OF 3', live.filter((t) => t.seats === 3)) + group('GROUPS OF 5', live.filter((t) => t.seats === 5)) + group('EARLY BIRD', out);
+    state.tier = live[0];
     $('#tiers').querySelectorAll('input').forEach((r) => r.addEventListener('change', () => {
-      state.tier = state.tiers.find((t) => t.id === r.value);
+      state.tier = live.find((t) => t.id === r.value);
       $('#tiers').querySelectorAll('.tier').forEach((l) => l.classList.toggle('sel', l.contains(r) && r.checked));
       haptic(10); total();
     }));
     total();
   };
   $('#minus').addEventListener('click', () => { state.qty = Math.max(1, state.qty - 1); total(); });
-  $('#plus').addEventListener('click', () => { state.qty = Math.min(state.max, state.qty + 1); total(); });
+  $('#plus').addEventListener('click', () => { state.qty = Math.min(maxUnits(), state.qty + 1); total(); });
 
   fetch('/api/tickets-init' + (testCode ? `?test=${encodeURIComponent(testCode)}` : ''))
     .then((r) => r.json()).then((d) => { state.tiers = d.tiers || []; state.max = d.max || 10; renderTiers(); })

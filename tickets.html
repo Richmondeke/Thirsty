@@ -28,6 +28,9 @@
     .tier.sel .dot::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
     .tier b { display: block; font-size: 18px; letter-spacing: .02em; }
     .tier small { display: block; font-size: 13px; font-weight: 500; opacity: .8; }
+    .tier.off { opacity: .55; cursor: default; background: #e2d6c4; padding: 10px 14px; }
+    .tier.off .price { font-size: 15px; color: var(--ink); }
+    .grp { margin: 20px 0 0; font-weight: 700; letter-spacing: .14em; font-size: 12px; background: var(--ink); color: var(--gold); display: inline-block; padding: 4px 10px; }
     .tier .price { margin-left: auto; font-family: 'Alfa Slab One', Georgia, serif; font-weight: 400; font-size: 20px; color: var(--red); white-space: nowrap; }
     label { display: block; font-weight: 700; letter-spacing: .12em; font-size: 12px; margin: 16px 0 6px; }
     input[type=text], input[type=email], input[type=tel] { width: 100%; padding: 13px 12px; border: 3px solid var(--ink); border-radius: 6px; background: #fffaf2; font: 500 17px 'Oswald', sans-serif; color: var(--ink); }
@@ -59,7 +62,7 @@
 
     <form class="step" data-step="buy" novalidate>
       <div id="tiers"><div class="spin"></div></div>
-      <label>How many tickets?</label>
+      <label id="qty-label">How many tickets?</label>
       <div class="qty"><button type="button" id="minus" aria-label="Fewer">−</button><span id="qty">1</span><button type="button" id="plus" aria-label="More">+</button></div>
       <label for="b-name">Full name</label>
       <input id="b-name" type="text" autocomplete="name" maxlength="80" required>
@@ -93,6 +96,6 @@
   </main>
   <footer>Questions? IG <a href="https://instagram.com/thirstynalia" target="_blank" rel="noopener">@thirstynalia</a> · X <a href="https://x.com/thirstyclub999" target="_blank" rel="noopener">@thirstyclub999</a></footer>
   <script src="https://js.paystack.co/v2/inline.js"></script>
-  <script src="tickets.js?v=20261211_1"></script>
+  <script src="tickets.js?v=20261212_tiers"></script>
 </body>
 </html>

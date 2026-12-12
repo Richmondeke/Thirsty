@@ -11,17 +11,25 @@ import crypto from 'node:crypto';
 
 // ---- Ticket tiers: the ONLY place prices live. Amounts in Naira. on_sale:false hides a tier. ----
 export const TIERS = [
-  { id: 'ga', name: 'GENERAL ADMISSION (EARLY BIRD)', short: 'GENERAL ADMISSION', price: null, on_sale: true,
-    blurb: 'Entry to THIRSTYNALIA Lagos 2026.' },
-  { id: 'all-access', name: 'ALL ACCESS (EARLY BIRD)', short: 'ALL ACCESS', price: null, on_sale: true,
-    blurb: 'Entry plus all-access areas.' },
-  { id: 'vip', name: 'VIP (EARLY BIRD)', short: 'VIP', price: null, on_sale: true,
-    blurb: 'VIP entry and VIP area.' },
+  // seats = tickets (passports) issued per purchase. Prices in Naira for the whole bundle.
+  { id: 'ga-eb', name: 'GENERAL ADMISSION (EARLY BIRD)', short: 'GENERAL ADMISSION · EARLY BIRD', price: 0, seats: 1, sold_out: true },
+  { id: 'vip-eb', name: 'VIP (EARLY BIRD)', short: 'VIP · EARLY BIRD', price: 0, seats: 1, sold_out: true },
+  { id: 'aa-eb', name: 'ALL ACCESS (EARLY BIRD)', short: 'ALL ACCESS · EARLY BIRD', price: 0, seats: 1, sold_out: true },
+  { id: 'ga-t1', name: 'GENERAL ADMISSION (TIER 1)', short: 'GENERAL ADMISSION · TIER 1', price: 15000, seats: 1, blurb: '1 ticket' },
+  { id: 'vip-t1', name: 'VIP (TIER 1)', short: 'VIP · TIER 1', price: 50000, seats: 1, blurb: '1 ticket' },
+  { id: 'aa-t1', name: 'ALL ACCESS (TIER 1)', short: 'ALL ACCESS · TIER 1', price: 100000, seats: 1, blurb: '1 ticket' },
+  { id: 'ga-g3', name: 'GENERAL ADMISSION (GROUP OF 3)', short: 'GENERAL ADMISSION · GROUP OF 3', price: 35000, seats: 3, blurb: '3 tickets · 3 passports' },
+  { id: 'vip-g3', name: 'VIP (GROUP OF 3)', short: 'VIP · GROUP OF 3', price: 120000, seats: 3, blurb: '3 tickets · 3 passports' },
+  { id: 'aa-g3', name: 'ALL ACCESS (GROUP OF 3)', short: 'ALL ACCESS · GROUP OF 3', price: 250000, seats: 3, blurb: '3 tickets · 3 passports' },
+  { id: 'ga-g5', name: 'GENERAL ADMISSION (GROUP OF 5)', short: 'GENERAL ADMISSION · GROUP OF 5', price: 50000, seats: 5, blurb: '5 tickets · 5 passports' },
+  { id: 'vip-g5', name: 'VIP (GROUP OF 5)', short: 'VIP · GROUP OF 5', price: 150000, seats: 5, blurb: '5 tickets · 5 passports' },
+  { id: 'aa-g5', name: 'ALL ACCESS (GROUP OF 5)', short: 'ALL ACCESS · GROUP OF 5', price: 350000, seats: 5, blurb: '5 tickets · 5 passports' },
 ];
-export const TEST_TIER = { id: 'test', name: 'TEST TICKET (NOT VALID FOR ENTRY)', short: 'TEST ₦100', price: 100, on_sale: true, blurb: 'Internal payment test only.' };
-export const MAX_PER_ORDER = 10;
+export const TEST_TIER = { id: 'test', name: 'TEST TICKET (NOT VALID FOR ENTRY)', short: 'TEST ₦100', price: 100, seats: 1, blurb: 'Internal payment test only.' };
+export const MAX_PER_ORDER = 10;   // max TICKETS per order (a group of 5 counts as 5)
 
-export const sellable = (includeTest) => [...TIERS.filter((t) => t.on_sale && Number(t.price) > 0), ...(includeTest ? [TEST_TIER] : [])];
+export const sellable = (includeTest) => [...TIERS.filter((t) => !t.sold_out && Number(t.price) > 0), ...(includeTest ? [TEST_TIER] : [])];
+export const catalogue = (includeTest) => [...TIERS, ...(includeTest ? [TEST_TIER] : [])].filter((t) => t.sold_out || Number(t.price) > 0);
 // Test tier switched OFF after the live ₦100 test on 12 Dec 2026. Set TEST_ENABLED = true to re-enable for another test.
 const TEST_ENABLED = false;
 export const testAllowed = (code) => TEST_ENABLED && !!process.env.TN_TEST_CODE && !!code && safeEqual(String(code), process.env.TN_TEST_CODE);
