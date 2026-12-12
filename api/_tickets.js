@@ -22,7 +22,9 @@ export const TEST_TIER = { id: 'test', name: 'TEST TICKET (NOT VALID FOR ENTRY)'
 export const MAX_PER_ORDER = 10;
 
 export const sellable = (includeTest) => [...TIERS.filter((t) => t.on_sale && Number(t.price) > 0), ...(includeTest ? [TEST_TIER] : [])];
-export const testAllowed = (code) => !!process.env.TN_TEST_CODE && !!code && safeEqual(String(code), process.env.TN_TEST_CODE);
+// Test tier switched OFF after the live ₦100 test on 12 Dec 2026. Set TEST_ENABLED = true to re-enable for another test.
+const TEST_ENABLED = false;
+export const testAllowed = (code) => TEST_ENABLED && !!process.env.TN_TEST_CODE && !!code && safeEqual(String(code), process.env.TN_TEST_CODE);
 export function safeEqual(a, b) { const x = Buffer.from(a); const y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); }
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
