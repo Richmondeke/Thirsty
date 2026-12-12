@@ -7,7 +7,7 @@
   const $ = (s) => document.querySelector(s);
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const CURRENT = { slug: 'thirstynalia-2026', name: 'THIRSTYNALIA LAGOS 2026', short_name: '9TH ANNIVERSARY', starts_on: '2026-12-23', city: 'LAGOS', stamp_color: '#d80911', status: 'PAID' };
-  const state = { token: '', email: '', ref: '', tickets: [], member: null, ticket: null, photoBlob: null, photoImg: null, blob: null };
+  const state = { guest: null, linked: false, token: '', email: '', ref: '', tickets: [], member: null, ticket: null, photoBlob: null, photoImg: null, blob: null };
   const haptic = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const loadImg = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
@@ -39,7 +39,9 @@
       state.email = email; state.ref = ref;
       const d = await lookup();
       if (!d || !d.found) { busy(btn, false); return err('find', "We couldn't match that email and Order ID to a ticket. Check your receipt email. If you only just bought, the list updates regularly, so try again later."); }
-      state.tickets = d.tickets; state.member = d.member || null; busy(btn, false); haptic(20);
+      state.tickets = d.tickets; state.member = d.member || null; state.linked = false;
+      state.guest = state.member ? null : await rsvpGuest(email);
+      busy(btn, false); haptic(20);
       if (state.tickets.length === 1) return openTicket(state.tickets[0]);
       renderPick(); show('pick');
     } catch (ex) { console.warn(ex); busy(btn, false); err('find', 'Something went wrong. Please try again.'); }
@@ -74,6 +76,8 @@
     $('#c-name').value = forMeDefault ? (t.buyer_name || (m && m.username) || '') : '';
     $('#c-city').value = forMeDefault && m && m.place ? m.place : 'Lagos';
     $('#c-gender').value = forMeDefault && m && m.gender === 'F' ? 'F' : 'M';
+    if (forMeDefault && (state.member || state.guest)) return showExpress(t);
+    $('#c-mine').hidden = !state.token; $('#c-mine-form').hidden = true;
     $('#claim-title').textContent = state.token ? `${(t.buyer_name || 'A friend').split(' ')[0].toUpperCase()} GOT YOU A TICKET` : state.tickets.length > 1 ? `PASSPORT FOR TICKET ${state.tickets.indexOf(t) + 1}` : 'CREATE YOUR PASSPORT';
     show('claim');
   };
@@ -125,6 +129,82 @@
       showPassport(state.tickets.find((x) => x.id === state.ticket.id), true);
     } catch (ex) { console.warn(ex); busy(btn, false); err('claim', 'Upload failed. Check your connection and try again.'); }
   });
+  // ---------- returning members / RSVP guests ----------
+  const rsvpGuest = async (email) => {
+    try { const g = await sb.rpc('rsvp_card', { p_email: email }); return !g.error && g.data && g.data.found ? g.data : null; } catch (e) { return null; }
+  };
+  const existing = () => {
+    const m = state.member; const g = state.guest;
+    if (m) return { name: m.username, city: m.place || 'LAGOS', gender: m.gender || '', photo: m.photo, id: m.thirsty_id, stamps: (m.stamps || []).filter((s) => s.slug !== CURRENT.slug && s.status !== 'CANCELLED') };
+    if (g) return { name: g.name, city: (g.city || 'LAGOS').toUpperCase(), gender: '', photo: g.photo, id: null, stamps: [] };
+    return null;
+  };
+  const showExpress = async (t) => {
+    state.ticket = t; const x = existing(); const first = String(x.name || '').split(' ')[0];
+    $('#ex-title').textContent = `WELCOME BACK, ${first.toUpperCase()}`;
+    $('#ex-back').hidden = state.tickets.length < 2;
+    $('#ex-lead').innerHTML = `${x.id ? `We found your Thirsty Passport <b>${esc(x.id)}</b>${x.stamps.length ? ` with ${x.stamps.length} past stamp${x.stamps.length > 1 ? 's' : ''}` : ''}.` : 'We found the passport you made when you RSVP\'d.'} Add this <b>${esc(t.ticket_type || 'ticket')}</b> to it. You'll get the entry QR and the THIRSTYNALIA 2026 stamp. No need to fill anything in again.`;
+    const photo = await loadImg(x.photo);
+    try { await document.fonts.load("400 17px 'Alfa Slab One'"); } catch (e) {}
+    const data = { name: x.name, place: x.city, gender: x.gender, signature: x.name, id: x.id || 'T999-NEW', photo, stamps: [...x.stamps, { ...CURRENT, status: 'RSVP' }], issued: new Date() };
+    const draw = () => window.tnDrawPassport($('#ex-pp'), data); draw(); window.addEventListener('tn-passport-assets', draw, { once: true });
+    state.exPhoto = photo;
+    show('express');
+  };
+  const photoToBlob = (img) => new Promise((res) => {
+    try {
+      const size = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height); if (!size) return res(null);
+      const out = Math.min(720, size); const c = document.createElement('canvas'); c.width = out; c.height = Math.round(out * 1.25);
+      const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height; const sh = Math.min(h, size * 1.25);
+      c.getContext('2d').drawImage(img, (w - size) / 2, Math.max(0, (h - sh) / 4), size, sh, 0, 0, c.width, c.height);
+      c.toBlob((b) => res(b), 'image/jpeg', 0.86);
+    } catch (e) { res(null); }   // e.g. photo hosted somewhere that blocks re-use
+  });
+  $('#ex-go').addEventListener('click', async () => {
+    const x = existing(); const btn = $('#ex-go');
+    const blob = state.exPhoto ? await photoToBlob(state.exPhoto) : null;
+    if (!blob) { $('#ex-other').click(); return err('claim', 'We couldn\'t reuse your old photo. Please add a photo to finish.'); }
+    busy(btn, true, 'ADDING...');
+    try {
+      const path = `rsvp/t-${(crypto.randomUUID && crypto.randomUUID()) || Date.now()}.jpg`;
+      const up = await sb.storage.from('passports').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+      const photoUrl = sb.storage.from('passports').getPublicUrl(path).data.publicUrl;
+      const name = String(x.name || state.ticket.buyer_name || '').trim();
+      const r = state.token
+        ? await sb.rpc('ticket_claim_by_token', { p_token: state.token, p_name: name, p_city: x.city, p_gender: x.gender, p_photo_url: photoUrl })
+        : await sb.rpc('ticket_claim', { p_email: state.email, p_ref: state.ref, p_ticket_id: state.ticket.id, p_name: name, p_city: x.city, p_gender: x.gender, p_photo_url: photoUrl, p_for_me: true });
+      if (r.error) throw r.error;
+      if (!r.data.ok) { busy(btn, false); if (r.data.error === 'already_claimed') { await refresh(); return err('express', 'This ticket already has a passport. Go back to view it.'); } return err('express', 'Could not add the ticket. Please try again.'); }
+      state.linked = state.ticket.id; await refresh(); busy(btn, false); haptic([20, 40, 20]);
+      showPassport(state.tickets.find((y) => y.id === state.ticket.id), true);
+    } catch (ex) { console.warn(ex); busy(btn, false); err('express', 'Something went wrong. Check your connection and try again.'); }
+  });
+  $('#ex-other').addEventListener('click', () => {
+    const t = state.ticket; const x = existing() || {};
+    state.photoBlob = null; state.photoImg = null; $('#c-photo').value = '';
+    $('#c-photo-prev').outerHTML = '<span class="ph0" id="c-photo-prev">📷</span>';
+    $('#c-photo-txt').textContent = 'Tap to add a photo. The door team checks this against your face.';
+    $('#c-forme').checked = !state.token; $('#c-forme-row').hidden = !!state.token;
+    $('#c-name').value = x.name || t.buyer_name || ''; $('#c-city').value = x.city || 'Lagos'; $('#c-gender').value = x.gender === 'F' ? 'F' : 'M';
+    $('#c-mine').hidden = true; $('#claim-back').hidden = state.tickets.length < 2;
+    $('#claim-title').textContent = 'CREATE YOUR PASSPORT'; show('claim');
+  });
+  // friend link: "Already have a Thirsty Passport? Use it"
+  $('#c-mine-open').addEventListener('click', () => { $('#c-mine-form').hidden = false; $('#c-mine-email').focus(); });
+  $('#c-mine-go').addEventListener('click', async () => {
+    const email = $('#c-mine-email').value.trim().toLowerCase(); const btn = $('#c-mine-go');
+    if (!EMAIL_RE.test(email)) return err('claim', 'Enter the email on your Thirsty Passport.');
+    busy(btn, true, '…');
+    try {
+      const m = await sb.rpc('member_card', { p_identifier: email });
+      state.member = !m.error && m.data && m.data.found ? m.data : null;
+      state.guest = state.member ? null : await rsvpGuest(email);
+      busy(btn, false);
+      if (!state.member && !state.guest) return err('claim', 'No Thirsty Passport found for that email. Fill in the form below instead.');
+      showExpress(state.ticket);
+    } catch (e) { busy(btn, false); err('claim', 'Something went wrong. Try again.'); }
+  });
+
   const refresh = async () => {
     if (state.token) { const r = await sb.rpc('ticket_by_token', { p_token: state.token }); if (!r.error && r.data.found) state.tickets = [r.data.ticket]; return; }
     const d = await lookup(); if (d && d.found) { state.tickets = d.tickets; state.member = d.member || null; }
@@ -147,7 +227,7 @@
   const showPassport = async (t, fresh) => {
     state.ticket = t; state.blob = null;
     const m = state.member;
-    const own = t.is_buyer && m;
+    const own = (t.is_buyer || state.linked === t.id) && m;
     const past = own ? (m.stamps || []).filter((s) => s.slug !== CURRENT.slug && s.status !== 'CANCELLED') : [];
     const photo = await loadImg(t.photo);
     try { await Promise.all([document.fonts.load("400 17px 'Alfa Slab One'"), document.fonts.load('700 11px Oswald')]); } catch (e) {}
@@ -159,7 +239,7 @@
     setTimeout(prep, 400);
     $('#ok-title').textContent = t.checked_in ? 'CHECKED IN · WELCOME' : fresh ? "YOU'RE IN" : 'YOUR ENTRY PASS';
     const first = String(t.holder_name || '').split(' ')[0];
-    $('#pp-lead').innerHTML = `<b>${fresh ? `Passport created, ${esc(first)}!` : `Here's your passport, ${esc(first)}.`}</b> Entry code <b>${esc(t.entry_code)}</b>. Download it and show the QR code at the door with a valid ID. One scan, one entry. Then post it and tag <b>@thirstynalia</b> on Instagram and <b>@thirstyclub999</b> on X.`;
+    $('#pp-lead').innerHTML = `<b>${fresh ? (state.linked === t.id ? `Ticket added to your passport, ${esc(first)}!` : `Passport created, ${esc(first)}!`) : `Here's your passport, ${esc(first)}.`}</b> Entry code <b>${esc(t.entry_code)}</b>. Download it and show the QR code at the door with a valid ID. One scan, one entry. Then post it and tag <b>@thirstynalia</b> on Instagram and <b>@thirstyclub999</b> on X.`;
     show('passport');
   };
 

@@ -109,6 +109,30 @@
   }
   $('#retry').addEventListener('click', () => show('buy'));
 
+  // ---- returning members / RSVP guests: recognise by email ----
+  const sb = window.supabase ? window.supabase.createClient('https://qnzszxukvugigprimlwi.supabase.co', 'sb_publishable_syk64tdKksD56BZDt7FmZA_0KgZ581e', { auth: { persistSession: false } }) : null;
+  let lastChecked = '';
+  const recognise = async () => {
+    const email = $('#b-email').value.trim().toLowerCase(); const box = $('#welcome');
+    if (!sb || email === lastChecked) return; lastChecked = email;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { box.hidden = true; return; }
+    try {
+      let who = null;
+      const m = await sb.rpc('member_card', { p_identifier: email });
+      if (!m.error && m.data && m.data.found) who = { name: m.data.username, id: m.data.thirsty_id, photo: m.data.photo, rsvp: m.data.stamped_current, stamps: (m.data.stamps || []).filter((s) => s.slug !== 'thirstynalia-2026').length };
+      else { const g = await sb.rpc('rsvp_card', { p_email: email }); if (!g.error && g.data && g.data.found) who = { name: g.data.name, id: null, photo: g.data.photo, rsvp: true, stamps: 0 }; }
+      if ($('#b-email').value.trim().toLowerCase() !== email) return;
+      if (!who) { box.hidden = true; return; }
+      const first = String(who.name || '').split(' ')[0];
+      box.innerHTML = `${who.photo ? `<img src="${esc(who.photo)}" alt="">` : '<span class="ph"></span>'}<div><b>Welcome back, ${esc(first)}!</b><small>${who.id ? `Thirsty Passport ${esc(who.id)}${who.stamps ? ` · ${who.stamps} past stamp${who.stamps > 1 ? 's' : ''}` : ''}<br>` : 'Thirsty Passport found<br>'}${who.rsvp ? '<span class="ok2">✓ You RSVP\'d for THIRSTYNALIA 2026</span><br>' : ''}Your ticket goes straight onto your existing passport. Buying for friends too? You can send them their own passport links after paying.</small></div>`;
+      box.hidden = false; haptic(15);
+      if (!$('#b-name').value.trim() && who.name && /\s/.test(who.name.trim())) $('#b-name').value = who.name.trim();
+    } catch (e) { box.hidden = true; }
+  };
+  $('#b-email').addEventListener('change', recognise);
+  $('#b-email').addEventListener('blur', recognise);
+  let rt; $('#b-email').addEventListener('input', () => { clearTimeout(rt); rt = setTimeout(recognise, 700); });
+
   // returning from Paystack's hosted page, or refreshing after paying
   const ref = qs.get('reference') || qs.get('trxref');
   if (ref) verify(ref);
