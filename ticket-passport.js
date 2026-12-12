@@ -7,7 +7,7 @@
   const $ = (s) => document.querySelector(s);
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const CURRENT = { slug: 'thirstynalia-2026', name: 'THIRSTYNALIA LAGOS 2026', short_name: '9TH ANNIVERSARY', starts_on: '2026-12-23', city: 'LAGOS', stamp_color: '#d80911', status: 'PAID' };
-  const state = { email: '', ref: '', tickets: [], member: null, ticket: null, photoBlob: null, photoImg: null, blob: null };
+  const state = { token: '', email: '', ref: '', tickets: [], member: null, ticket: null, photoBlob: null, photoImg: null, blob: null };
   const haptic = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const loadImg = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
@@ -32,13 +32,13 @@
   $('[data-step="find"]').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = $('#f-email').value.trim().toLowerCase(); const ref = $('#f-ref').value.trim();
-    if (!EMAIL_RE.test(email)) return err('find', 'Enter the email you used on tix.africa.');
-    if (ref.replace(/[^a-z0-9]/gi, '').length < 3) return err('find', 'Enter the Order ID from your tix.africa email.');
+    if (!EMAIL_RE.test(email)) return err('find', 'Enter the email you bought your ticket with.');
+    if (ref.replace(/[^a-z0-9]/gi, '').length < 3) return err('find', 'Enter your Order ID (on your receipt).');
     const btn = e.submitter || $('[data-step="find"] .btn'); busy(btn, true, 'CHECKING...');
     try {
       state.email = email; state.ref = ref;
       const d = await lookup();
-      if (!d || !d.found) { busy(btn, false); return err('find', "We couldn't match that email and Order ID to a ticket. Check your tix.africa email. If you only just bought, the list updates regularly, so try again later."); }
+      if (!d || !d.found) { busy(btn, false); return err('find', "We couldn't match that email and Order ID to a ticket. Check your receipt email. If you only just bought, the list updates regularly, so try again later."); }
       state.tickets = d.tickets; state.member = d.member || null; busy(btn, false); haptic(20);
       if (state.tickets.length === 1) return openTicket(state.tickets[0]);
       renderPick(); show('pick');
@@ -52,9 +52,12 @@
       <div class="card">
         ${t.photo ? `<img class="ph" src="${esc(t.photo)}" alt="">` : '<span class="ph"></span>'}
         <div><b>${t.claimed ? esc(t.holder_name) : `Ticket ${i + 1}`}</b><small>${esc(t.ticket_type || 'TICKET')} · ${t.checked_in ? 'CHECKED IN' : t.claimed ? 'PASSPORT READY' : 'NO PASSPORT YET'}</small></div>
-        <button type="button" class="btn go" data-i="${i}">${t.claimed ? 'VIEW' : 'CREATE'}</button>
+        <span class="acts"><button type="button" class="btn go" data-i="${i}">${t.claimed ? 'VIEW' : 'CREATE'}</button>${!t.claimed && t.claim_token ? `<button type="button" class="btn go send" data-i="${i}">SEND TO FRIEND</button>` : ''}</span>
       </div>`).join('');
-    $('#pick-list').querySelectorAll('.go').forEach((b) => b.addEventListener('click', () => openTicket(state.tickets[+b.dataset.i])));
+    $('#pick-list').querySelectorAll('.go:not(.send)').forEach((b) => b.addEventListener('click', () => openTicket(state.tickets[+b.dataset.i])));
+    $('#pick-list').querySelectorAll('.send').forEach((b) => b.addEventListener('click', () => shareTicket(state.tickets[+b.dataset.i], +b.dataset.i)));
+    const unclaimed = state.tickets.filter((t) => !t.claimed).length;
+    $('#pick-hint').hidden = unclaimed < 1 || state.tickets.length < 2;
   };
   const openTicket = (t) => {
     state.ticket = t;
@@ -64,14 +67,14 @@
     state.photoBlob = null; state.photoImg = null; $('#c-photo').value = '';
     $('#c-photo-prev').outerHTML = '<span class="ph0" id="c-photo-prev">📷</span>';
     $('#c-photo-txt').textContent = 'Tap to add a photo. The door team checks this against your face.';
-    const buyerTaken = state.tickets.some((x) => x.is_buyer);
-    const forMeDefault = !buyerTaken && state.tickets.filter((x) => x.claimed).length === 0;
+    const buyerTaken = !!state.token || state.tickets.some((x) => x.is_buyer);
+    const forMeDefault = !state.token && !buyerTaken && state.tickets.filter((x) => x.claimed).length === 0;
     $('#c-forme').checked = forMeDefault; $('#c-forme-row').hidden = buyerTaken;
     const m = state.member;
     $('#c-name').value = forMeDefault ? (t.buyer_name || (m && m.username) || '') : '';
     $('#c-city').value = forMeDefault && m && m.place ? m.place : 'Lagos';
     $('#c-gender').value = forMeDefault && m && m.gender === 'F' ? 'F' : 'M';
-    $('#claim-title').textContent = state.tickets.length > 1 ? `PASSPORT FOR TICKET ${state.tickets.indexOf(t) + 1}` : 'CREATE YOUR PASSPORT';
+    $('#claim-title').textContent = state.token ? `${(t.buyer_name || 'A friend').split(' ')[0].toUpperCase()} GOT YOU A TICKET` : state.tickets.length > 1 ? `PASSPORT FOR TICKET ${state.tickets.indexOf(t) + 1}` : 'CREATE YOUR PASSPORT';
     show('claim');
   };
   $('#c-forme').addEventListener('change', (e) => {
@@ -107,8 +110,10 @@
       const up = await sb.storage.from('passports').upload(path, state.photoBlob, { contentType: 'image/jpeg', upsert: false });
       if (up.error) throw up.error;
       const photoUrl = sb.storage.from('passports').getPublicUrl(path).data.publicUrl;
-      const r = await sb.rpc('ticket_claim', { p_email: state.email, p_ref: state.ref, p_ticket_id: state.ticket.id, p_name: name,
-        p_city: $('#c-city').value.trim() || 'Lagos', p_gender: $('#c-gender').value, p_photo_url: photoUrl, p_for_me: $('#c-forme').checked && !$('#c-forme-row').hidden });
+      const r = state.token
+        ? await sb.rpc('ticket_claim_by_token', { p_token: state.token, p_name: name, p_city: $('#c-city').value.trim() || 'Lagos', p_gender: $('#c-gender').value, p_photo_url: photoUrl })
+        : await sb.rpc('ticket_claim', { p_email: state.email, p_ref: state.ref, p_ticket_id: state.ticket.id, p_name: name,
+          p_city: $('#c-city').value.trim() || 'Lagos', p_gender: $('#c-gender').value, p_photo_url: photoUrl, p_for_me: $('#c-forme').checked && !$('#c-forme-row').hidden });
       if (r.error) throw r.error;
       if (!r.data.ok) {
         busy(btn, false);
@@ -120,7 +125,23 @@
       showPassport(state.tickets.find((x) => x.id === state.ticket.id), true);
     } catch (ex) { console.warn(ex); busy(btn, false); err('claim', 'Upload failed. Check your connection and try again.'); }
   });
-  const refresh = async () => { const d = await lookup(); if (d && d.found) { state.tickets = d.tickets; state.member = d.member || null; } };
+  const refresh = async () => {
+    if (state.token) { const r = await sb.rpc('ticket_by_token', { p_token: state.token }); if (!r.error && r.data.found) state.tickets = [r.data.ticket]; return; }
+    const d = await lookup(); if (d && d.found) { state.tickets = d.tickets; state.member = d.member || null; }
+  };
+
+  // ---------- friend links ----------
+  const shareTicket = async (t, i) => {
+    const url = `${location.origin}/passport?claim=${encodeURIComponent(t.claim_token)}`;
+    const who = (t.buyer_name || '').split(' ')[0] || 'I';
+    const text = `${who} got you a ticket to THIRSTYNALIA Lagos 2026 🎟️ Wed 23 Dec, La Madisson, Lekki.\n\nCreate your Thirsty Passport here, it's your entry pass at the door (link is just for you, don't share it):\n${url}`;
+    haptic(20);
+    if (navigator.share) { try { await navigator.share({ title: 'Your THIRSTYNALIA ticket', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const box = $('#share-box'); box.hidden = false;
+    box.innerHTML = `<b>Ticket ${i + 1}: send this link to your friend</b><input readonly value="${esc(url)}"><span class="acts"><a class="btn go" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">WHATSAPP</a><a class="btn go" href="sms:?&body=${encodeURIComponent(text)}">SMS</a><button type="button" class="btn go" id="share-copy">COPY LINK</button></span>`;
+    $('#share-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); $('#share-copy').textContent = 'COPIED ✓'; } catch (e) { box.querySelector('input').select(); } });
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   // ---------- 4. passport ----------
   const showPassport = async (t, fresh) => {
@@ -163,4 +184,10 @@
   if (qs.get('email')) $('#f-email').value = qs.get('email');
   if (qs.get('ref')) $('#f-ref').value = qs.get('ref');
   if (qs.get('email') && qs.get('ref')) setTimeout(() => $('[data-step="find"]').requestSubmit(), 300);
+  if (qs.get('claim')) (async () => {
+    state.token = qs.get('claim');
+    const r = await sb.rpc('ticket_by_token', { p_token: state.token });
+    if (r.error || !r.data.found) { state.token = ''; return err('find', 'That passport link is not valid any more. Ask the person who bought your ticket for a new link, or enter the email and Order ID below.'); }
+    state.tickets = [r.data.ticket]; openTicket(r.data.ticket);
+  })();
 })();

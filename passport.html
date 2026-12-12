@@ -37,7 +37,12 @@
     .card .ph { width: 52px; height: 64px; border-radius: 6px; border: 2px solid var(--ink); object-fit: cover; background: #d9cdb9; flex: none; }
     .card b { display: block; font-size: 18px; }
     .card small { display: block; letter-spacing: .08em; font-size: 12px; opacity: .8; }
-    .card .go { margin-left: auto; flex: none; width: auto; margin-top: 0; padding: 10px 12px; font-size: 14px; box-shadow: 3px 3px 0 var(--ink); }
+    .card .acts { margin-left: auto; display: flex; flex-direction: column; gap: 6px; flex: none; }
+    .card .go, .share .go { flex: none; width: auto; margin-top: 0; padding: 9px 11px; font-size: 13px; box-shadow: 3px 3px 0 var(--ink); }
+    .card .send, .share .go { background: var(--ink); color: var(--gold); border-color: var(--gold); }
+    .share { background: #fff3c4; border: 3px solid var(--ink); border-radius: 10px; padding: 12px; margin-top: 14px; }
+    .share input { width: 100%; margin: 8px 0; padding: 10px; border: 2px solid var(--ink); border-radius: 6px; font: 500 13px 'Oswald', sans-serif; }
+    .share .acts { display: flex; gap: 8px; flex-wrap: wrap; }
     .photo-pick { display: flex; gap: 14px; align-items: center; background: var(--paper); border: 3px dashed var(--ink); border-radius: 10px; padding: 12px; cursor: pointer; }
     .photo-pick img, .photo-pick .ph0 { width: 84px; height: 105px; border-radius: 6px; border: 2px solid var(--ink); object-fit: cover; background: #d9cdb9; flex: none; display: grid; place-items: center; font-size: 30px; }
     .photo-pick span { font-weight: 700; letter-spacing: .04em; line-height: 1.35; }
@@ -67,12 +72,12 @@
       <span class="pill">TICKET HOLDERS ONLY</span>
       <label for="f-email">Email you bought your ticket with</label>
       <input id="f-email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" maxlength="120" required>
-      <label for="f-ref">tix.africa Order ID</label>
-      <input id="f-ref" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. 7XK2P9QA1B" maxlength="60" required>
-      <p class="hint">The 10-character Order ID in your tix.africa confirmation email. If someone bought your ticket for you, use <b>your</b> email and their Order ID.</p>
+      <label for="f-ref">Order ID</label>
+      <input id="f-ref" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. TN7XK2P9QA" maxlength="60" required>
+      <p class="hint">It's on your payment confirmation and Paystack receipt (starts with TN), or in your tix.africa email if you bought there. Got a ticket from a friend? Use the link they sent you.</p>
       <p class="err" role="alert"></p>
       <button class="btn" type="submit">FIND MY TICKET</button>
-      <a class="link" href="https://tix.africa/discover/thirstynalia-2026" target="_blank" rel="noopener">No ticket yet? Buy on tix.africa</a>
+      <a class="link" href="/tickets">No ticket yet? Get tickets</a>
     </form>
 
     <!-- 2. Pick a ticket (orders with several tickets) -->
@@ -80,6 +85,8 @@
       <span class="pill" id="pick-title">YOUR TICKETS</span>
       <p class="lead" style="margin-top:0">Each ticket gets its own passport with the guest's own name and photo. Pick one:</p>
       <div id="pick-list"></div>
+      <p class="lead" id="pick-hint" hidden>Bought for friends? Tap <b>SEND TO FRIEND</b> on a ticket to send them their own private link by WhatsApp or SMS. They add their name and photo and get their own passport.</p>
+      <div class="share" id="share-box" hidden></div>
       <button type="button" class="link" data-back="find">Use a different ticket</button>
     </div>
 
@@ -127,6 +134,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="passport-render.js?v=20261207_ticket"></script>
-  <script src="ticket-passport.js?v=20261211_1"></script>
+  <script src="ticket-passport.js?v=20261212_friends"></script>
 </body>
 </html>

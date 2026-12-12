@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Free RSVP runs until RSVP_CLOSES_AT; after that every access CTA becomes
   // a paid ticket button pointing at PAYMENT_URL. Edit these two values only.
   const RSVP_CLOSES_AT = new Date('2026-12-03T14:50:00+01:00'); // WAT — RSVP closed early, tickets live
-  const PAYMENT_URL = 'https://tix.africa/discover/thirstynalia-2026'; // e.g. 'https://paystack.shop/pay/thirstynalia2027' — empty = "tickets dropping soon"
+  const PAYMENT_URL = '/tickets'; // e.g. 'https://paystack.shop/pay/thirstynalia2027' — empty = "tickets dropping soon"
 
   const isRsvpOpen = () => Date.now() < RSVP_CLOSES_AT.getTime();
   window.tnIsRsvpOpen = isRsvpOpen;
@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.openThirstynaliaAccess = () => {
     if (isRsvpOpen()) return openRsvpModal();
-    if (PAYMENT_URL) { const w = window.open(PAYMENT_URL, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else window.location.href = PAYMENT_URL; return; }
+    if (PAYMENT_URL) { window.location.href = PAYMENT_URL; return; }   // our own checkout: same tab
     if (window.showCustomNotify) showCustomNotify('RSVP CLOSED', 'Free RSVP for THIRSTYNALIA 2026 has closed. Tickets are dropping soon — stay tuned.', 'warning');
   };
 

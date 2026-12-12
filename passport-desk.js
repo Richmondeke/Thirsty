@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ---------- passport-only lookup (RSVP closed) ----------
-  const TICKETS_URL = 'https://tix.africa/discover/thirstynalia-2026';
+  const TICKETS_URL = '/tickets';
   const findPassportOnly = async (ident, btn) => {
     state.photoImg = null; state.photoBlob = null; state.photoUrl = null;
     const card = await sb.rpc('member_card', { p_identifier: ident });
@@ -231,7 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } else busy(btn, false);
     await notice(`We couldn't find a Thirsty Passport for <b>${ident.replace(/[<>&"]/g, '')}</b>. RSVP has closed and THIRSTYNALIA Lagos 2026 tickets are on sale now.`, { ok: '★ GET TICKETS ★' });
-    const w = window.open(TICKETS_URL, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else location.href = TICKETS_URL;
+    location.href = TICKETS_URL;
     show('lookup');
   };
 
