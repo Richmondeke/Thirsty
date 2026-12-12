@@ -58,7 +58,16 @@ export async function confirmReference(reference) {
   const d = v.data;
   if (d.status !== 'success') return { paid: false, state: d.status };            // abandoned, failed, ongoing…
   if (d.currency !== 'NGN') return { paid: false, state: 'bad_currency' };
-  const res = await orderRpc('paid', { reference, amount_kobo: d.amount, paystack_id: d.id, channel: d.channel, paid_at: d.paid_at || d.paidAt });
+  // Paystack may add its fee on top when fees are passed to the customer: then `amount` includes the fee and
+  // `requested_amount` is the ticket price. Accept if what was requested/paid covers the order total; never less.
+  const order = await orderRpc('get', { reference });
+  if (order.error) { console.error('confirm: order lookup failed', reference, order); return { paid: false, state: order.error }; }
+  const expected = Number(order.amount_kobo); const requested = Number(d.requested_amount ?? d.amount); const charged = Number(d.amount);
+  if (!(requested >= expected && charged >= expected)) {
+    console.error('confirm: underpaid', reference, { expected, requested, charged, fees: d.fees });
+    return { paid: false, state: 'amount_mismatch' };
+  }
+  const res = await orderRpc('paid', { reference, amount_kobo: expected, paystack_id: d.id, channel: d.channel, paid_at: d.paid_at || d.paidAt });
   if (res.error) { console.error('confirm failed', reference, res); return { paid: false, state: res.error }; }
   return { paid: true, order: res };
 }
