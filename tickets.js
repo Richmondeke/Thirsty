@@ -17,22 +17,37 @@
     $('#total').textContent = state.tier ? naira(state.tier.price * state.qty) : '₦0';
     $('#qty').textContent = state.qty;
     $('#qty-label').textContent = seats > 1 ? `How many groups? (${tickets} tickets)` : 'How many tickets?';
+    $('#sel-name').textContent = state.tier ? `${state.qty} × ${state.tier.name}${seats > 1 ? ` · ${tickets} tickets` : ''}` : '';
   };
-  const tierRow = (t, sel) => t.sold_out
-    ? `<div class="tier off"><span class="dot"></span><span><b>${esc(t.short)}</b><small>Early bird</small></span><span class="price">SOLD OUT</span></div>`
-    : `<label class="tier${sel ? ' sel' : ''}"><input type="radio" name="tier" value="${esc(t.id)}"${sel ? ' checked' : ''}><span class="dot"></span><span><b>${esc(t.short)}</b><small>${esc(t.blurb || '')}</small></span><span class="price">${naira(t.price)}</span></label>`;
+  const CATS = [
+    { key: 'ga', name: 'GENERAL ADMISSION' },
+    { key: 'vip', name: 'VIP' },
+    { key: 'aa', name: 'ALL ACCESS' },
+  ];
+  const catOf = (t) => (t.id.startsWith('vip') ? 'vip' : t.id.startsWith('aa') ? 'aa' : t.id.startsWith('ga') ? 'ga' : 'other');
+  const optLabel = (t) => ((t.seats || 1) === 1 ? '1 PERSON' : `GROUP OF ${t.seats}`);
+  const select = (id) => {
+    state.tier = state.tiers.find((t) => t.id === id);
+    $('#tiers').querySelectorAll('.opt').forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('sel', on); b.setAttribute('aria-checked', on); });
+    $('#tiers').querySelectorAll('.cat').forEach((c) => c.classList.toggle('has-sel', !!c.querySelector('.opt.sel')));
+    total();
+  };
   const renderTiers = () => {
     const live = state.tiers.filter((t) => !t.sold_out); const out = state.tiers.filter((t) => t.sold_out);
-    if (!live.length) { $('#tiers').innerHTML = '<p class="lead" style="text-align:center"><b>Tickets go on sale here very soon.</b></p>' + out.map((t) => tierRow(t)).join(''); $('#pay').disabled = true; return; }
-    const group = (label, list) => list.length ? `<p class="grp">${label}</p>` + list.map((t) => tierRow(t, t === live[0])).join('') : '';
-    $('#tiers').innerHTML = group('SINGLE TICKETS', live.filter((t) => (t.seats || 1) === 1)) + group('GROUPS OF 3', live.filter((t) => t.seats === 3)) + group('GROUPS OF 5', live.filter((t) => t.seats === 5)) + group('EARLY BIRD', out);
-    state.tier = live[0];
-    $('#tiers').querySelectorAll('input').forEach((r) => r.addEventListener('change', () => {
-      state.tier = live.find((t) => t.id === r.value);
-      $('#tiers').querySelectorAll('.tier').forEach((l) => l.classList.toggle('sel', l.contains(r) && r.checked));
-      haptic(10); total();
-    }));
-    total();
+    const early = out.length ? `<section class="early"><h3>EARLY BIRD <span>SOLD OUT</span></h3><div class="opts">${out.map((t) => `<div class="eo"><s>${esc(t.short.replace(/\s*·\s*EARLY BIRD/i, '').replace('GENERAL ADMISSION', 'GEN. ADMISSION'))}</s><span>SOLD OUT</span></div>`).join('')}</div></section>` : '';
+    if (!live.length) { $('#tiers').innerHTML = early + '<p class="lead" style="text-align:center"><b>Tickets go on sale here very soon.</b></p>'; $('#pay').disabled = true; return; }
+    const cards = CATS.map((c) => {
+      const opts = live.filter((t) => catOf(t) === c.key).sort((a, b) => (a.seats || 1) - (b.seats || 1));
+      if (!opts.length) return '';
+      return `<section class="cat"><h3>${c.name}</h3><div class="opts" role="radiogroup" aria-label="${c.name}">${opts.map((t) => {
+        const each = (t.seats || 1) > 1 ? `${naira(Math.round(t.price / t.seats))} each` : '&nbsp;';
+        return `<button type="button" class="opt" role="radio" aria-checked="false" data-id="${esc(t.id)}"><span class="ol">${optLabel(t)}</span><span class="op">${naira(t.price)}</span><span class="oe">${each}</span></button>`;
+      }).join('')}</div></section>`;
+    }).join('');
+    const other = live.filter((t) => catOf(t) === 'other').map((t) => `<section class="cat"><h3>${esc(t.short)}</h3><div class="opts"><button type="button" class="opt" role="radio" data-id="${esc(t.id)}"><span class="ol">${esc(t.blurb || '')}</span><span class="op">${naira(t.price)}</span><span class="oe">&nbsp;</span></button></div></section>`).join('');
+    $('#tiers').innerHTML = early + '<p class="pick">CHOOSE YOUR TICKET</p>' + cards + other;
+    $('#tiers').querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => { haptic(10); state.qty = 1; select(b.dataset.id); }));
+    select(live[0].id);
   };
   $('#minus').addEventListener('click', () => { state.qty = Math.max(1, state.qty - 1); total(); });
   $('#plus').addEventListener('click', () => { state.qty = Math.min(maxUnits(), state.qty + 1); total(); });
