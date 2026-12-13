@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {   // public catalogue for the checkout page
     const test = testAllowed(req.query && req.query.test);
     return res.status(200).json({ public_key: process.env.PAYSTACK_PUBLIC_KEY || '', max: MAX_PER_ORDER,
-      tiers: catalogue(test).map(({ id, name, short, price, blurb, seats, sold_out }) => ({ id, name, short, price: sold_out ? null : price, blurb, seats, sold_out: !!sold_out })) });
+      tiers: catalogue(test).map(({ id, name, short, price, blurb, seats, sold_out }) => ({ id, name, short, price, blurb, seats, sold_out: !!sold_out })) });
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }

@@ -12,9 +12,9 @@ import crypto from 'node:crypto';
 // ---- Ticket tiers: the ONLY place prices live. Amounts in Naira. on_sale:false hides a tier. ----
 export const TIERS = [
   // seats = tickets (passports) issued per purchase. Prices in Naira for the whole bundle.
-  { id: 'ga-eb', name: 'GENERAL ADMISSION (EARLY BIRD)', short: 'GENERAL ADMISSION · EARLY BIRD', price: 0, seats: 1, sold_out: true },
-  { id: 'vip-eb', name: 'VIP (EARLY BIRD)', short: 'VIP · EARLY BIRD', price: 0, seats: 1, sold_out: true },
-  { id: 'aa-eb', name: 'ALL ACCESS (EARLY BIRD)', short: 'ALL ACCESS · EARLY BIRD', price: 0, seats: 1, sold_out: true },
+  { id: 'ga-eb', name: 'GENERAL ADMISSION (EARLY BIRD)', short: 'GENERAL ADMISSION · EARLY BIRD', price: 10000, seats: 1, sold_out: true },
+  { id: 'vip-eb', name: 'VIP (EARLY BIRD)', short: 'VIP · EARLY BIRD', price: 35000, seats: 1, sold_out: true },
+  { id: 'aa-eb', name: 'ALL ACCESS (EARLY BIRD)', short: 'ALL ACCESS · EARLY BIRD', price: 80000, seats: 1, sold_out: true },
   { id: 'ga-t1', name: 'GENERAL ADMISSION (TIER 1)', short: 'GENERAL ADMISSION · TIER 1', price: 15000, seats: 1, blurb: '1 ticket' },
   { id: 'vip-t1', name: 'VIP (TIER 1)', short: 'VIP · TIER 1', price: 50000, seats: 1, blurb: '1 ticket' },
   { id: 'aa-t1', name: 'ALL ACCESS (TIER 1)', short: 'ALL ACCESS · TIER 1', price: 100000, seats: 1, blurb: '1 ticket' },

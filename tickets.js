@@ -34,7 +34,7 @@
   };
   const renderTiers = () => {
     const live = state.tiers.filter((t) => !t.sold_out); const out = state.tiers.filter((t) => t.sold_out);
-    const early = out.length ? `<section class="early"><h3>EARLY BIRD <span>SOLD OUT</span></h3><div class="opts">${out.map((t) => `<div class="eo"><s>${esc(t.short.replace(/\s*·\s*EARLY BIRD/i, '').replace('GENERAL ADMISSION', 'GEN. ADMISSION'))}</s><span>SOLD OUT</span></div>`).join('')}</div></section>` : '';
+    const early = out.length ? `<section class="early"><h3>EARLY BIRD <span>SOLD OUT</span></h3><div class="opts">${out.map((t) => `<div class="eo"><b>${esc(t.short.replace(/\s*·\s*EARLY BIRD/i, '').replace('GENERAL ADMISSION', 'GEN. ADMISSION'))}</b>${t.price ? `<s>${naira(t.price)}</s>` : ''}<span>SOLD OUT</span></div>`).join('')}</div></section>` : '';
     if (!live.length) { $('#tiers').innerHTML = early + '<p class="lead" style="text-align:center"><b>Tickets go on sale here very soon.</b></p>'; $('#pay').disabled = true; return; }
     const cards = CATS.map((c) => {
       const opts = live.filter((t) => catOf(t) === c.key).sort((a, b) => (a.seats || 1) - (b.seats || 1));
