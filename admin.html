@@ -96,6 +96,16 @@
           <div class="stat"><b id="t-rev">₦0</b><span>SITE REVENUE</span></div>
         </div>
         <div id="sales-feed" class="hidden" style="background:#fffaf2;border:2.5px solid var(--ink);border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:14px"></div>
+        <details style="margin-bottom:12px"><summary class="btn-sm" style="display:inline-block;cursor:pointer;list-style:none">+ ADD TICKET MANUALLY</summary>
+          <div style="background:#fffaf2;border:2.5px solid var(--ink);border-radius:6px;padding:12px;margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+            <input id="m-order" placeholder="Order ID (e.g. INZSNDPSXH)"><input id="m-email" type="email" placeholder="Buyer email">
+            <input id="m-name" placeholder="Name"><input id="m-phone" placeholder="Phone">
+            <input id="m-type" placeholder="Ticket name" value="GENERAL ADMISSION (TIER 1)" list="m-types"><input id="m-qty" type="number" min="1" max="20" value="1" placeholder="Quantity">
+            <datalist id="m-types"><option value="GENERAL ADMISSION (TIER 1)"><option value="VIP (TIER 1)"><option value="ALL ACCESS (TIER 1)"><option value="GENERAL ADMISSION (EARLY BIRD)"><option value="VIP (EARLY BIRD)"><option value="ALL ACCESS (EARLY BIRD)"><option value="GENERAL ADMISSION (GROUP OF 3)"><option value="GENERAL ADMISSION (GROUP OF 5)"><option value="COMPLIMENTARY"></datalist>
+            <button class="btn-sm" id="m-add" type="button">ADD TICKET(S)</button><span class="rs" id="m-res" style="align-self:center"></span>
+          </div>
+          <p class="muted" style="font-size:13px;margin:6px 0 0">For single tix.africa sales from the notification email. Uses the same keys as the CSV import, so uploading the full CSV later won't create duplicates.</p>
+        </details>
         <div id="tix-preview" class="hidden" style="background:#fffaf2;border:2.5px solid var(--ink);border-radius:6px;padding:12px;margin-bottom:12px"></div>
         <div class="tools"><input id="tq" type="search" placeholder="Search ticket holders: name, email, order, code…"></div>
         <div class="tablewrap" style="max-height:420px;overflow:auto">
@@ -269,6 +279,19 @@
         <td>${t.claimed_at ? `<button class="btn-sm treset" data-id="${esc(t.id)}" type="button">RESET</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No tickets match.</td></tr>';
     }
     $('tq').addEventListener('input', renderTickets);
+    $('m-add').addEventListener('click', async () => {
+      const order = $('m-order').value.trim().toUpperCase(); const email = $('m-email').value.trim().toLowerCase();
+      const qty = Math.max(1, Math.min(20, parseInt($('m-qty').value, 10) || 1)); const res = $('m-res'); res.style.color = '#d80911';
+      if (order.length < 4) return res.textContent = 'Enter the Order ID.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.textContent = 'Enter a valid email.';
+      const base = { order_ref: order, email, buyer_name: $('m-name').value.trim(), phone: $('m-phone').value.replace(/[^\d+]/g, ''), ticket_type: $('m-type').value.trim().toUpperCase() || 'GENERAL ADMISSION (TIER 1)', status: 'valid' };
+      const rows = Array.from({ length: qty }, (_, i) => ({ ...base, ticket_ref: `${order}-${email}-${i + 1}` }));
+      $('m-add').disabled = true; res.textContent = 'adding…';
+      const r = await sb.rpc('tn_admin_import_tickets', { p_rows: rows }); $('m-add').disabled = false;
+      if (r.error || r.data.error) return res.textContent = '✗ ' + (r.error ? r.error.message : r.data.error);
+      res.style.color = '#1fae4b'; res.textContent = `✓ ${r.data.inserted} added${r.data.updated ? `, ${r.data.updated} already there` : ''}. They can now create a passport at thirstynalia.com/passport with ${email} + ${order}.`;
+      ['m-order', 'm-email', 'm-name', 'm-phone'].forEach((id) => { $(id).value = ''; }); $('m-qty').value = 1; loadTickets();
+    });
     document.addEventListener('click', async (e) => {
       const b = e.target.closest('.treset'); if (!b) return;
       const t = tix.find((x) => x.id === b.dataset.id);
