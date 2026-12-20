@@ -92,6 +92,7 @@
           <div class="stat"><b id="t-claimed">0</b><span>PASSPORTS CREATED</span></div>
           <div class="stat"><b id="t-unclaimed">0</b><span>NO PASSPORT YET</span></div>
           <div class="stat"><b id="t-in">0</b><span>CHECKED IN</span></div>
+          <div class="stat"><b id="t-unv">0</b><span>OPEN PASSPORTS (VERIFY AT DOOR)</span></div>
           <div class="stat"><b id="t-web">0</b><span>SOLD ON SITE (PAYSTACK)</span></div>
           <div class="stat"><b id="t-rev">₦0</b><span>SITE REVENUE</span></div>
         </div>
@@ -258,7 +259,7 @@
       const st = await sb.rpc('tn_admin_ticket_stats');
       if (!st.error && st.data && !st.data.error) {
         $('t-tickets').textContent = st.data.tickets; $('t-claimed').textContent = st.data.claimed;
-        $('t-unclaimed').textContent = st.data.tickets - st.data.claimed; $('t-in').textContent = st.data.checked_in;
+        $('t-unclaimed').textContent = st.data.tickets - st.data.claimed; $('t-in').textContent = st.data.checked_in; $('t-unv').textContent = st.data.unverified ?? 0;
       }
       let rows = [];
       for (let from = 0; ; from += 1000) {
@@ -275,7 +276,7 @@
         <td>${t.photo_url ? `<img class="ph" src="${esc(t.photo_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}</td>
         <td>${esc(t.ticket_ref)}</td><td>${esc(t.order_ref || '')}</td><td>${esc(t.email)}</td><td>${esc(t.ticket_type || '')}</td>
         <td><b>${esc(t.holder_name || '')}</b>${t.is_buyer ? ' <span class="tag t-member">BUYER</span>' : ''}</td><td>${esc(t.entry_code || '')}</td>
-        <td>${t.status === 'void' ? '<span class="tag t-other">VOID</span>' : t.checked_in_at ? `<span class="tag t-member">IN ${when(t.checked_in_at)}</span>` : t.claimed_at ? '<span class="tag t-new">PASSPORT READY</span>' : '<span class="muted">no passport</span>'}</td>
+        <td>${t.verified === false && !t.checked_in_at ? '<span class="tag" style="background:#c27a00;color:#fff">VERIFY AT DOOR</span>' : t.status === 'void' ? '<span class="tag t-other">VOID</span>' : t.checked_in_at ? `<span class="tag t-member">IN ${when(t.checked_in_at)}</span>` : t.claimed_at ? '<span class="tag t-new">PASSPORT READY</span>' : '<span class="muted">no passport</span>'}</td>
         <td>${t.claimed_at ? `<button class="btn-sm treset" data-id="${esc(t.id)}" type="button">RESET</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No tickets match.</td></tr>';
     }
     $('tq').addEventListener('input', renderTickets);

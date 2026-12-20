@@ -98,7 +98,7 @@
   const drawStamp = (ctx, s, cx, cy, size, rnd) => {
     const color = s.stamp_color || '#d80911';
     const status = (s.status || 'RSVP').toUpperCase();
-    const label = status === 'CHECKED_IN' ? 'ADMITTED' : status === 'PAID' ? 'ENTRY PAID' : status === 'VIP' ? 'VIP ACCESS' : status === 'CONFIRMED' ? 'CONFIRMED' : "RSVP'D";
+    const label = status === 'CHECKED_IN' ? 'ADMITTED' : status === 'PAID' ? 'ENTRY PAID' : status === 'VERIFY' ? 'VERIFY AT DOOR' : status === 'VIP' ? 'VIP ACCESS' : status === 'CONFIRMED' ? 'CONFIRMED' : "RSVP'D";
     const shape = s.slug === 'thirstynalia-2026' ? 'circle' : ['rect', 'oval', 'circle'][Math.floor(rnd() * 3)];
     const off = document.createElement('canvas'); off.width = size * 2.4; off.height = size * 2.4;
     const o = off.getContext('2d'); const ox = off.width / 2, oy = off.height / 2;

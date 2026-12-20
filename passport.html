@@ -94,7 +94,30 @@
       <p class="hint">It's on your payment confirmation and Paystack receipt (starts with TN), or in your tix.africa email if you bought there. Got a ticket from a friend? Use the link they sent you.</p>
       <p class="err" role="alert"></p>
       <button class="btn" type="submit">FIND MY TICKET</button>
+      <button type="button" class="link" id="go-open" style="font-size:15px">Can't find your Order ID, or ticket not found? <u>Create your passport anyway</u></button>
       <a class="link" href="/tickets">No ticket yet? Get tickets</a>
+    </form>
+
+    <!-- 1b. Open registration: passport now, ticket verified at the door -->
+    <form class="step" data-step="open" novalidate hidden>
+      <span class="pill">CREATE YOUR PASSPORT</span>
+      <div class="warn" style="margin-top:0"><b>Your ticket is checked at the door.</b> Your passport will say <b>TO BE VERIFIED</b>. Bring your ticket confirmation (tix.africa email or Paystack receipt) and a valid ID on the night.</div>
+      <label for="o-email">Email you bought your ticket with</label>
+      <input id="o-email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@email.com" required>
+      <label>Photo (your face, clearly visible)</label>
+      <label class="photo-pick" for="o-photo" style="margin:0"><span class="ph0" id="o-photo-prev">📷</span><span id="o-photo-txt">Tap to add a photo. The door team checks this against your face.</span></label>
+      <input id="o-photo" type="file" accept="image/*" hidden>
+      <label for="o-name">Full name (as on your ID)</label>
+      <input id="o-name" type="text" autocomplete="name" maxlength="60" required>
+      <label for="o-city">City</label>
+      <input id="o-city" type="text" maxlength="40" value="Lagos">
+      <label for="o-gender">Gender</label>
+      <select id="o-gender"><option value="M">M</option><option value="F">F</option></select>
+      <label for="o-order">Order ID (optional, speeds up the door check)</label>
+      <input id="o-order" type="text" autocapitalize="characters" maxlength="40" placeholder="e.g. 74Q3ANWZFW or TN7XK2P9QA">
+      <p class="err" role="alert"></p>
+      <button class="btn" type="submit">CREATE MY PASSPORT</button>
+      <button type="button" class="link" data-back="find">Back</button>
     </form>
 
     <!-- 2. Pick a ticket (orders with several tickets) -->
@@ -165,7 +188,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="vendor/qrcode.js"></script>
-  <script src="passport-render.js?v=20261207_ticket"></script>
-  <script src="ticket-passport.js?v=20261212_returning"></script>
+  <script src="passport-render.js?v=20261220_verify"></script>
+  <script src="ticket-passport.js?v=20261220_open2"></script>
 </body>
 </html>

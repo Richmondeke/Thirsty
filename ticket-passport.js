@@ -38,7 +38,7 @@
     try {
       state.email = email; state.ref = ref;
       const d = await lookup();
-      if (!d || !d.found) { busy(btn, false); return err('find', "We couldn't match that email and Order ID to a ticket. Check your receipt email. If you only just bought, the list updates regularly, so try again later."); }
+      if (!d || !d.found) { busy(btn, false); $('#go-open').style.fontWeight = '700'; return err('find', "We couldn't match that email and Order ID yet (new tix.africa purchases can take a while to show up). You can still create your passport now: tap \"Create your passport anyway\" below."); }
       state.tickets = d.tickets; state.member = d.member || null; state.linked = false;
       state.guest = state.member ? null : await rsvpGuest(email);
       busy(btn, false); haptic(20);
@@ -205,6 +205,60 @@
     } catch (e) { busy(btn, false); err('claim', 'Something went wrong. Try again.'); }
   });
 
+  // ---------- open registration (ticket verified at the door) ----------
+  const openState = { blob: null };
+  $('#go-open').addEventListener('click', () => {
+    $('#o-email').value = $('#f-email').value.trim(); $('#o-order').value = $('#f-ref').value.trim();
+    show('open'); if ($('#o-email').value) recogniseOpen();
+  });
+  const setOpenPhoto = async (img, note) => {
+    const blob = await photoToBlob(img); if (!blob) return false;
+    openState.blob = blob; const url = URL.createObjectURL(blob);
+    $('#o-photo-prev').outerHTML = `<img id="o-photo-prev" src="${url}" alt="" style="width:84px;height:105px;border-radius:6px;border:2px solid var(--ink);object-fit:cover">`;
+    $('#o-photo-txt').textContent = note || 'Looking good. Tap to change.'; return true;
+  };
+  let openChecked = '';
+  const recogniseOpen = async () => {
+    const email = $('#o-email').value.trim().toLowerCase(); if (!EMAIL_RE.test(email) || email === openChecked) return; openChecked = email;
+    try {
+      let who = null;
+      const m = await sb.rpc('member_card', { p_identifier: email });
+      if (!m.error && m.data && m.data.found) who = { name: m.data.username, city: m.data.place, gender: m.data.gender, photo: m.data.photo };
+      else { const g = await rsvpGuest(email); if (g) who = { name: g.name, city: g.city, photo: g.photo }; }
+      if (!who) return;
+      if (!$('#o-name').value.trim() && who.name) $('#o-name').value = who.name;
+      if (who.city) $('#o-city').value = who.city; if (who.gender === 'F') $('#o-gender').value = 'F';
+      if (!openState.blob && who.photo) { const img = await loadImg(who.photo); if (img) await setOpenPhoto(img, 'Welcome back! Using your Thirsty Passport photo. Tap to change.'); }
+    } catch (e) {}
+  };
+  $('#o-email').addEventListener('change', recogniseOpen); $('#o-email').addEventListener('blur', recogniseOpen);
+  $('#o-photo').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type) || f.size > 15 * 1024 * 1024) return err('open', 'Please choose an image under 15MB.');
+    const img = await loadImg(URL.createObjectURL(f)); if (!img || !(await setOpenPhoto(img))) return err('open', "Couldn't read that image. Try another.");
+    haptic(20); document.querySelector('[data-step="open"] .err').textContent = '';
+  });
+  $('[data-step="open"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#o-email').value.trim().toLowerCase(); const name = $('#o-name').value.trim().replace(/\s+/g, ' ');
+    if (!EMAIL_RE.test(email)) return err('open', 'Enter the email you bought your ticket with.');
+    if (!openState.blob) return err('open', 'Add a clear photo of your face. It is checked at the door.');
+    if (name.length < 2 || !/\s/.test(name)) return err('open', 'Enter your full name (first and last) as on your ID.');
+    const btn = e.submitter || $('[data-step="open"] .btn'); busy(btn, true, 'CREATING...');
+    try {
+      const path = `rsvp/o-${(crypto.randomUUID && crypto.randomUUID()) || Date.now()}.jpg`;
+      const up = await sb.storage.from('passports').upload(path, openState.blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error;
+      const photoUrl = sb.storage.from('passports').getPublicUrl(path).data.publicUrl;
+      const r = await sb.rpc('open_passport_create', { p_email: email, p_name: name, p_city: $('#o-city').value.trim() || 'Lagos', p_gender: $('#o-gender').value, p_photo_url: photoUrl, p_order_hint: $('#o-order').value.trim() });
+      if (r.error) throw r.error;
+      if (!r.data.ok) { busy(btn, false); return err('open', r.data.error === 'name' ? 'Enter a valid full name.' : r.data.error === 'email' ? 'Enter a valid email.' : 'Could not create the passport. Please try again.'); }
+      busy(btn, false); haptic([20, 40, 20]);
+      state.token = r.data.claim_token; state.tickets = [r.data.ticket]; state.member = null; state.guest = null;
+      try { const m = await sb.rpc('member_card', { p_identifier: email }); if (!m.error && m.data && m.data.found) { state.member = m.data; state.linked = r.data.ticket.id; } } catch (x) {}
+      showPassport(r.data.ticket, true);
+    } catch (ex) { console.warn(ex); busy(btn, false); err('open', 'Upload failed. Check your connection and try again.'); }
+  });
+
   const refresh = async () => {
     if (state.token) { const r = await sb.rpc('ticket_by_token', { p_token: state.token }); if (!r.error && r.data.found) state.tickets = [r.data.ticket]; return; }
     const d = await lookup(); if (d && d.found) { state.tickets = d.tickets; state.member = d.member || null; }
@@ -232,14 +286,15 @@
     const photo = await loadImg(t.photo);
     try { await Promise.all([document.fonts.load("400 17px 'Alfa Slab One'"), document.fonts.load('700 11px Oswald')]); } catch (e) {}
     const data = { name: t.holder_name, place: t.holder_city || 'LAGOS', gender: t.holder_gender || '', signature: t.holder_name,
-      id: own && m.thirsty_id ? m.thirsty_id : t.entry_code, photo, stamps: [...past, CURRENT], issued: t.claimed_at ? new Date(t.claimed_at) : new Date(),
-      entry: t.entry_code, ticketType: t.ticket_type };
+      id: own && m.thirsty_id ? m.thirsty_id : t.entry_code, photo, stamps: [...past, t.verified === false ? { ...CURRENT, status: 'VERIFY' } : CURRENT], issued: t.claimed_at ? new Date(t.claimed_at) : new Date(),
+      entry: t.entry_code, ticketType: t.verified === false ? 'TO BE VERIFIED' : t.ticket_type };
     const draw = () => window.tnDrawPassport($('#pp'), data);
     draw(); window.addEventListener('tn-passport-assets', draw, { once: true });
     setTimeout(prep, 400);
-    $('#ok-title').textContent = t.checked_in ? 'CHECKED IN · WELCOME' : fresh ? "YOU'RE IN" : 'YOUR ENTRY PASS';
+    $('#ok-title').textContent = t.checked_in ? 'CHECKED IN · WELCOME' : t.verified === false ? 'PASSPORT READY · TICKET CHECKED AT DOOR' : fresh ? "YOU'RE IN" : 'YOUR ENTRY PASS';
+    document.querySelector('[data-step="passport"] .ok').style.background = t.verified === false ? '#c27a00' : '';
     const first = String(t.holder_name || '').split(' ')[0];
-    $('#pp-lead').innerHTML = `<b>${fresh ? (state.linked === t.id ? `Ticket added to your passport, ${esc(first)}!` : `Passport created, ${esc(first)}!`) : `Here's your passport, ${esc(first)}.`}</b> Entry code <b>${esc(t.entry_code)}</b>. Download it and show the QR code at the door with a valid ID. One scan, one entry. Then post it and tag <b>@thirstynalia</b> on Instagram and <b>@thirstyclub999</b> on X.`;
+    $('#pp-lead').innerHTML = `<b>${fresh ? (state.linked === t.id ? `Ticket added to your passport, ${esc(first)}!` : `Passport created, ${esc(first)}!`) : `Here's your passport, ${esc(first)}.`}</b> Entry code <b>${esc(t.entry_code)}</b>. ${t.verified === false ? 'Download it. At the door, show this QR <b>plus your ticket confirmation</b> (tix.africa email or Paystack receipt) and a valid ID, and the team will verify and let you in.' : 'Download it and show the QR code at the door with a valid ID. One scan, one entry.'} Then post it and tag <b>@thirstynalia</b> on Instagram and <b>@thirstyclub999</b> on X.`;
     show('passport');
   };
 

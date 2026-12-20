@@ -56,6 +56,7 @@
     <section id="res" class="hidden">
       <div class="result" id="card"></div>
       <button class="btn btn-g hidden" id="admit">✓ ADMIT</button>
+      <button class="btn btn-g hidden" id="verify" style="background:#c27a00">✓ TICKET CHECKED · ADMIT</button>
       <button class="btn btn-k" id="next">SCAN NEXT</button>
     </section>
   </main>
@@ -109,8 +110,14 @@
     function showResult(d) {
       current = d; const card = $('card'); $('scan').classList.add('hidden'); $('res').classList.remove('hidden');
       const person = `${d.photo ? `<img src="${esc(d.photo)}" alt="">` : ''}<div class="nm">${esc(d.name || '')}</div><div class="meta">${esc(d.code)} · ${esc(d.ticket_type || 'TICKET')}${d.city ? ' · ' + esc(d.city) : ''}</div>`;
-      $('admit').classList.add('hidden');
+      $('admit').classList.add('hidden'); $('verify').classList.add('hidden');
       if (d.result === 'VALID') { card.className = 'result r-ok'; card.innerHTML = `<h2>VALID ✓</h2>${person}<p class="meta" style="margin-top:10px">Check the face matches, then admit.</p>`; $('admit').classList.remove('hidden'); buzz(60); }
+      else if (d.result === 'UNVERIFIED') {
+        card.className = 'result r-warn';
+        const match = d.match ? `<p class="meta" style="margin-top:10px;font-size:18px;background:rgba(0,0,0,.25);padding:8px;border-radius:8px">✓ UPLOADED TICKET FOUND FOR THIS EMAIL<br>${esc(d.match.ticket_type || '')} · ORDER ${esc(d.match.order || '')}${d.match.name ? '<br>' + esc(d.match.name) : ''}</p>` : '';
+        card.innerHTML = `<h2>VERIFY TICKET</h2>${person}<p class="meta" style="margin-top:10px">${esc(d.email || '')}${d.order_hint ? '<br>ORDER ' + esc(d.order_hint) : ''}</p>${match}<p class="meta" style="margin-top:10px">${d.match ? 'Check the face matches, then admit.' : 'Ask for their ticket confirmation (tix.africa email or Paystack receipt) for this email, check the face and ID, then admit.'}</p>`;
+        $('verify').classList.remove('hidden'); buzz([60, 60, 60]);
+      }
       else if (d.result === 'CHECKED_IN') { card.className = 'result r-ok'; card.innerHTML = `<h2>ADMITTED ✓</h2>${person}`; buzz([40, 40, 40]); stats(); }
       else if (d.result === 'ALREADY') { card.className = 'result r-warn'; card.innerHTML = `<h2>ALREADY IN</h2>${person}<p class="meta" style="margin-top:10px;font-size:20px">CHECKED IN AT ${time(d.checked_in_at)}<br>DO NOT ADMIT AGAIN</p>`; buzz([200, 80, 200]); }
       else if (d.result === 'VOID') { card.className = 'result r-bad'; card.innerHTML = `<h2>TICKET VOID</h2><div class="meta">${esc(d.code)} was refunded or cancelled. Do not admit.</div>`; buzz([300, 100, 300]); }
@@ -121,6 +128,11 @@
       $('admit').disabled = true;
       const r = await sb.rpc('door_check', { p_pin: pin, p_code: current.code, p_commit: true });
       $('admit').disabled = false; if (!r.error) showResult(r.data);
+    });
+    $('verify').addEventListener('click', async () => {
+      $('verify').disabled = true;
+      const r = await sb.rpc('door_verify_admit', { p_pin: pin, p_code: current.code });
+      $('verify').disabled = false; if (!r.error) showResult(r.data); else $('serr').textContent = 'Network error. Try again.';
     });
     $('next').addEventListener('click', () => { $('res').classList.add('hidden'); $('scan').classList.remove('hidden'); $('code').value = ''; if (stream) { scanning = true; loop(); } });
     $('check').addEventListener('click', () => { const c = $('code').value.trim(); if (c) check(c); });
