@@ -8020,3 +8020,11 @@ html.tn-anim body.tn-ready .tn26-cta-zone > * { animation: none !important; opac
 .desk-confirm-event { font-weight: 700; letter-spacing: .06em; font-size: .9rem; color: #f6c21b; }
 .desk-confirm-when { font-weight: 500; letter-spacing: .04em; font-size: .82rem; opacity: .95; }
 .desk-save-img { display: block; width: min(100%, 360px); margin: 0 auto 1rem; border-radius: 12px; box-shadow: 8px 8px 0 #060608; -webkit-touch-callout: default; user-select: auto; }
+
+/* 22 Dec: long top ticket button wraps cleanly on phones instead of clipping its stars */
+@media (max-width: 640px) {
+  .tn26-rsvp-top { padding: 18px 7% 16px; }
+  .tn26-rsvp-top .tn26-cta { white-space: normal !important; text-align: center; line-height: 1.25; letter-spacing: 0.06em; padding: 10px 14px !important; max-width: 340px; }
+  .tn26-rsvp-note { line-height: 1.5; }
+  .tn26-bar { width: 82% !important; margin-left: auto !important; margin-right: auto !important; }
+}

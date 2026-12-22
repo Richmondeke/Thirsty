@@ -5107,7 +5107,7 @@ window.hidePassportModal = () => {
   const label = () => {
     const isOpen = typeof window.tnIsRsvpOpen !== 'function' || window.tnIsRsvpOpen();
     document.querySelectorAll('.tn-rsvp-trigger').forEach((b) => {
-      b.textContent = isOpen ? (b.closest('.tn-sticky-rsvp') ? '★ RSVP · THIRSTYNALIA LAGOS 2026 ★' : '★ RSVP FOR THIRSTYNALIA LAGOS 2026 ★') : (b.closest('.tn-sticky-rsvp') ? '★ BUY TICKETS · LAGOS 2026 ★' : '★ BUY TICKETS · THIRSTYNALIA LAGOS 2026 ★');
+      b.textContent = isOpen ? (b.closest('.tn-sticky-rsvp') ? '★ RSVP · THIRSTYNALIA LAGOS 2026 ★' : '★ RSVP FOR THIRSTYNALIA LAGOS 2026 ★') : ((b.closest('.tn-sticky-rsvp') || window.innerWidth < 520) ? '★ BUY TICKETS · LAGOS 2026 ★' : '★ BUY TICKETS · THIRSTYNALIA LAGOS 2026 ★');
     });
   };
   label(); document.addEventListener('DOMContentLoaded', label); window.addEventListener('load', label); setInterval(label, 60000);
