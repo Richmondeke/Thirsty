@@ -83,6 +83,7 @@
           <label class="btn-sm" for="tix-file" style="margin:0;display:inline-block;cursor:pointer;font:700 15px Oswald,sans-serif;letter-spacing:.1em">UPLOAD TIX.AFRICA CSV</label>
           <input id="tix-file" type="file" accept=".csv,text/csv" hidden>
           <button class="btn-sm" id="tix-pin" type="button">SET DOOR PIN</button>
+          <button class="btn-sm" id="tix-mail" type="button" title="Emails every passport holder who hasn't had their passport email yet">EMAIL PASSPORTS</button><span class="rs" id="tix-mail-res"></span>
           <a class="btn-sm" href="/door" target="_blank" style="text-decoration:none">OPEN DOOR SCANNER</a>
           <a class="btn-sm" href="/passport" target="_blank" style="text-decoration:none">PASSPORT PAGE</a>
           <button class="btn-sm" id="sale-alerts" type="button">🔔 ENABLE SALE ALERTS</button>
@@ -280,6 +281,27 @@
         <td>${t.claimed_at ? `<button class="btn-sm treset" data-id="${esc(t.id)}" type="button">RESET</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No tickets match.</td></tr>';
     }
     $('tq').addEventListener('input', renderTickets);
+    $('tix-mail').addEventListener('click', async () => {
+      const res = $('tix-mail-res'); res.style.color = '#d80911';
+      if (tix.length && !('passport_emailed_at' in tix[0])) return res.textContent = 'Run the 23 Dec SQL first.';
+      const seen = new Set(); const todo = [];
+      for (const t of tix) { // one email per address (the email links to all their passports)
+        if (!t.claimed_at || t.status === 'void' || !t.claim_token) continue;
+        const e = String(t.email || '').toLowerCase(); if (seen.has(e)) continue; seen.add(e);
+        if (!tix.some((x) => String(x.email || '').toLowerCase() === e && x.passport_emailed_at)) todo.push(t);
+      }
+      if (!todo.length) return res.textContent = 'Everyone with a passport has been emailed.';
+      if (!confirm(`Email ${todo.length} passport holder(s) their passport link now?`)) return;
+      $('tix-mail').disabled = true; let ok = 0, fail = 0, i = 0; const errs = {};
+      const worker = async () => { while (i < todo.length) { const t = todo[i++];
+        try { const r = await fetch('/api/passport-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t.claim_token, mode: 'auto' }) }).then((x) => x.json());
+          if (r.ok) ok++; else { fail++; errs[r.error] = (errs[r.error] || 0) + 1; } } catch (e) { fail++; }
+        res.style.color = '#1fae4b'; res.textContent = `sending… ${ok + fail}/${todo.length}`; } };
+      await Promise.all([worker(), worker(), worker()]);
+      $('tix-mail').disabled = false; res.style.color = fail ? '#c27a00' : '#1fae4b';
+      res.textContent = `✓ ${ok} emailed${fail ? `, ${fail} skipped (${Object.entries(errs).map(([k, v]) => `${k}: ${v}`).join(', ')})` : ''}`;
+      loadTickets();
+    });
     $('m-add').addEventListener('click', async () => {
       const order = $('m-order').value.trim().toUpperCase(); const email = $('m-email').value.trim().toLowerCase();
       const qty = Math.max(1, Math.min(20, parseInt($('m-qty').value, 10) || 1)); const res = $('m-res'); res.style.color = '#d80911';

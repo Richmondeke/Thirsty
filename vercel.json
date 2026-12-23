@@ -95,6 +95,9 @@
     },
     "api/paystack-webhook.js": {
       "maxDuration": 20
+    },
+    "api/passport-email.js": {
+      "maxDuration": 20
     }
   }
 }

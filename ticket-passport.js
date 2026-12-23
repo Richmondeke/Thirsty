@@ -296,6 +296,60 @@
     const first = String(t.holder_name || '').split(' ')[0];
     $('#pp-lead').innerHTML = `<b>${fresh ? (state.linked === t.id ? `Ticket added to your passport, ${esc(first)}!` : `Passport created, ${esc(first)}!`) : `Here's your passport, ${esc(first)}.`}</b> Entry code <b>${esc(t.entry_code)}</b>. ${t.verified === false ? 'Download it. At the door, show this QR <b>plus your ticket confirmation</b> (tix.africa email or Paystack receipt) and a valid ID, and the team will verify and let you in.' : 'Download it and show the QR code at the door with a valid ID. One scan, one entry.'} Then post it and tag <b>@thirstynalia</b> on Instagram and <b>@thirstyclub999</b> on X.`;
     show('passport');
+    keepSafe(t, fresh);
+  };
+
+  // ---------- keep it safe: saved on this device + WhatsApp/copy/email link ----------
+  const SAVE_KEY = 'tn26_passports';
+  const savedList = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '[]').filter((x) => x && x.token); } catch (e) { return []; } };
+  const tokenOf = (t) => t.claim_token || (state.token && state.tickets.length === 1 ? state.token : '');
+  const linkOf = (token) => `${location.origin}/passport?claim=${encodeURIComponent(token)}`;
+  const mailState = {};
+  const sendMail = async (token, mode) => {
+    const note = $('#keep-mail-note'); const btn = $('#keep-mail');
+    if (mode === 'resend') { note.hidden = false; note.textContent = 'Sending…'; btn.disabled = true; }
+    try {
+      let img = '';
+      if (mode === 'auto' || !mailState[token]) {
+        const blob = state.blob || await prep();
+        if (blob) {
+          const path = `rsvp/pp-${(crypto.randomUUID && crypto.randomUUID()) || Date.now()}.png`;
+          const up = await sb.storage.from('passports').upload(path, blob, { contentType: 'image/png', upsert: false });
+          if (!up.error) img = sb.storage.from('passports').getPublicUrl(path).data.publicUrl;
+        }
+      }
+      const r = await fetch('/api/passport-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, img, mode }) }).then((x) => x.json()).catch(() => ({}));
+      mailState[token] = r;
+      if (r.ok) { note.hidden = false; note.textContent = `📩 We've emailed your passport to ${r.to} (the email on the ticket). Check spam/promotions if you don't see it in a few minutes.`; }
+      else if (mode === 'resend') {
+        note.textContent = r.error === 'recent' ? 'We just sent it. Give it a few minutes (check spam/promotions) before asking again.'
+          : r.error === 'unsubscribed' ? `That email (${r.to}) unsubscribed from our emails, so we can't send it. Use WhatsApp or Copy instead.`
+          : "Couldn't send the email right now. Use WhatsApp or Copy to keep your link.";
+      }
+    } catch (e) { if (mode === 'resend') note.textContent = "Couldn't send the email right now. Use WhatsApp or Copy to keep your link."; }
+    btn.disabled = false;
+  };
+  const keepSafe = (t, fresh) => {
+    const token = tokenOf(t); $('#keep').hidden = !token; if (!token) return;
+    const url = linkOf(token);
+    try {
+      const list = savedList().filter((x) => x.token !== token);
+      list.unshift({ token, name: t.holder_name || '', code: t.entry_code || '', at: Date.now() });
+      localStorage.setItem(SAVE_KEY, JSON.stringify(list.slice(0, 12)));
+    } catch (e) {}
+    const text = `My THIRSTYNALIA Lagos 2026 passport 🎟️ (${t.entry_code}). Open it at the door:\n${url}`;
+    $('#keep-wa').href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    $('#keep-copy').textContent = 'COPY MY LINK';
+    $('#keep-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#keep-copy').textContent = 'COPIED ✓'; } catch (e) { prompt('Copy your passport link:', url); } };
+    $('#keep-mail').onclick = () => sendMail(token, 'resend');
+    const note = $('#keep-mail-note'); const prev = mailState[token];
+    note.hidden = !(prev && prev.ok); if (prev && prev.ok) note.textContent = `📩 We've emailed your passport to ${prev.to}.`;
+    if (!prev) setTimeout(() => sendMail(token, 'auto'), 1800); // first time we show it: email it (server sends once per passport)
+  };
+  const renderSaved = () => {
+    const list = savedList(); const box = $('#saved'); if (!box || !list.length) return;
+    box.innerHTML = `<b>★ YOUR PASSPORT${list.length > 1 ? 'S' : ''} ON THIS PHONE</b>` + list.map((x) => `<div class="row"><span>${esc(x.name || 'Passport')}<small>${esc(x.code || '')}</small></span><a href="/passport?claim=${encodeURIComponent(x.token)}">OPEN</a></div>`).join('');
+    box.hidden = false;
   };
 
   // ---------- download (share sheet on phones, PNG on desktop, press-and-hold fallback) ----------
@@ -316,6 +370,7 @@
 
   // deep link: /passport?email=...&ref=...
   const qs = new URLSearchParams(location.search);
+  if (!qs.get('claim') && !(qs.get('email') && qs.get('ref'))) renderSaved();
   if (qs.get('email')) $('#f-email').value = qs.get('email');
   if (qs.get('ref')) $('#f-ref').value = qs.get('ref');
   if (qs.get('email') && qs.get('ref')) setTimeout(() => $('[data-step="find"]').requestSubmit(), 300);
