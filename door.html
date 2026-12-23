@@ -34,6 +34,15 @@
     .result .nm { font-size: 30px; margin: 10px 0 2px; color: #fff; }
     .result .meta { font-size: 16px; letter-spacing: .08em; opacity: .95; }
     .stats { display: flex; justify-content: space-between; margin-top: 14px; font-size: 15px; letter-spacing: .08em; color: var(--gold); }
+    #code { text-transform: none; font-size: 17px; letter-spacing: .02em; }
+    #hits { margin-top: 10px; }
+    .hit { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: #17171b; color: var(--cream); border: 2px solid #333; border-radius: 10px; padding: 10px; margin-top: 8px; font: 700 15px 'Oswald', sans-serif; letter-spacing: .03em; }
+    .hit img, .hit .ph { flex: none; width: 54px; height: 66px; object-fit: cover; border-radius: 6px; background: #333; }
+    .hit .tx { min-width: 0; flex: 1; } .hit b { display: block; font-size: 18px; color: #fff; }
+    .hit small { display: block; color: #bbb; font-weight: 500; overflow-wrap: anywhere; }
+    .chip { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 5px; margin-top: 3px; color: #fff; }
+    .c-in { background: #555; } .c-ok { background: var(--green); } .c-warn { background: #c27a00; } .c-bad { background: var(--red); }
+    .meta-box { margin-top: 10px; font-size: 16px; background: rgba(0,0,0,.25); padding: 8px; border-radius: 8px; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
@@ -48,9 +57,10 @@
 
     <section id="scan" class="hidden">
       <div class="video"><video id="v" playsinline muted></video><div class="aim"></div></div>
-      <div class="row"><input id="code" placeholder="TN26-XXXXXX" autocomplete="off"><button id="check">CHECK</button></div>
+      <div class="row"><input id="code" type="search" placeholder="CODE · ORDER/TICKET ID · EMAIL · NAME · PHONE" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="check">SEARCH</button></div>
+      <div id="hits"></div>
       <p class="err" id="serr"></p>
-      <div class="stats"><span>POINT AT THE PASSPORT QR</span><span id="cam">CAMERA…</span></div>
+      <div class="stats"><span>SCAN THE QR, OR SEARCH ABOVE</span><span id="cam">CAMERA…</span></div>
     </section>
 
     <section id="res" class="hidden">
@@ -70,6 +80,8 @@
     const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
     let pin = sessionStorage.getItem('tn-door-pin') || ''; let stream = null; let scanning = false; let current = null; let lastCode = ''; let lastAt = 0;
     const time = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' });
+    const fullTime = (t) => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Africa/Lagos' });
+    const byWho = (b) => b ? `<br><span style="font-size:15px">BY ${esc(String(b).replace(' (search)', ' · via search'))}</span>` : '';
 
     async function stats() { const r = await sb.rpc('door_stats', { p_pin: pin }); if (!r.error && r.data.result === 'OK') $('count').textContent = `IN: ${r.data.checked_in} / ${r.data.claimed}`; }
     async function start() {
@@ -84,7 +96,7 @@
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
         const v = $('v'); v.srcObject = stream; await v.play(); $('cam').textContent = 'SCANNING'; scanning = true; loop();
-      } catch (e) { $('cam').textContent = 'NO CAMERA'; $('serr').textContent = 'Camera unavailable. Allow camera access, or type the entry code below.'; }
+      } catch (e) { $('cam').textContent = 'NO CAMERA'; $('serr').textContent = 'Camera unavailable. Allow camera access, or search below by code, Order ID, email, name or phone.'; }
     }
     const cvs = document.createElement('canvas'); const ctx = cvs.getContext('2d', { willReadFrequently: true });
     function loop() {
@@ -119,14 +131,16 @@
         $('verify').classList.remove('hidden'); buzz([60, 60, 60]);
       }
       else if (d.result === 'CHECKED_IN') { card.className = 'result r-ok'; card.innerHTML = `<h2>ADMITTED ✓</h2>${person}`; buzz([40, 40, 40]); stats(); }
-      else if (d.result === 'ALREADY') { card.className = 'result r-warn'; card.innerHTML = `<h2>ALREADY IN</h2>${person}<p class="meta" style="margin-top:10px;font-size:20px">CHECKED IN AT ${time(d.checked_in_at)}<br>DO NOT ADMIT AGAIN</p>`; buzz([200, 80, 200]); }
+      else if (d.result === 'ALREADY') { card.className = 'result r-warn'; card.innerHTML = `<h2>ALREADY IN</h2>${person}<p class="meta" style="margin-top:10px;font-size:20px">CHECKED IN ${fullTime(d.checked_in_at)}${byWho(d.checked_in_by)}<br>DO NOT ADMIT AGAIN</p>`; buzz([200, 80, 200]); }
       else if (d.result === 'VOID') { card.className = 'result r-bad'; card.innerHTML = `<h2>TICKET VOID</h2><div class="meta">${esc(d.code)} was refunded or cancelled. Do not admit.</div>`; buzz([300, 100, 300]); }
       else if (d.result === 'BAD_PIN') { location.reload(); }
       else { card.className = 'result r-bad'; card.innerHTML = `<h2>NOT FOUND ✗</h2><div class="meta">No passport with code ${esc(d.code || '')}. Do not admit.</div>`; buzz([300, 100, 300]); }
     }
     $('admit').addEventListener('click', async () => {
       $('admit').disabled = true;
-      const r = await sb.rpc('door_check', { p_pin: pin, p_code: current.code, p_commit: true });
+      const r = current && current.pick
+        ? await sb.rpc('door_admit_id', { p_pin: pin, p_kind: current.pick.kind, p_id: current.pick.id })
+        : await sb.rpc('door_check', { p_pin: pin, p_code: current.code, p_commit: true });
       $('admit').disabled = false; if (!r.error) showResult(r.data);
     });
     $('verify').addEventListener('click', async () => {
@@ -134,8 +148,44 @@
       const r = await sb.rpc('door_verify_admit', { p_pin: pin, p_code: current.code });
       $('verify').disabled = false; if (!r.error) showResult(r.data); else $('serr').textContent = 'Network error. Try again.';
     });
-    $('next').addEventListener('click', () => { $('res').classList.add('hidden'); $('scan').classList.remove('hidden'); $('code').value = ''; if (stream) { scanning = true; loop(); } });
-    $('check').addEventListener('click', () => { const c = $('code').value.trim(); if (c) check(c); });
+    $('next').addEventListener('click', () => { $('res').classList.add('hidden'); $('scan').classList.remove('hidden'); $('code').value = ''; $('hits').innerHTML = ''; current = null; if (stream) { scanning = true; loop(); } });
+    // ---------- search: entry code, order/ticket ID (site or tix.africa), email, name, phone ----------
+    let hits = [];
+    const chip = (h) => h.status === 'void' ? '<span class="chip c-bad">VOID</span>' : h.checked_in_at ? `<span class="chip c-in">IN ${time(h.checked_in_at)}</span>`
+      : h.kind === 'rsvp' ? '<span class="chip c-warn">RSVP · NO PASSPORT YET</span>' : h.verified === false ? '<span class="chip c-warn">VERIFY TICKET</span>'
+      : h.claimed ? '<span class="chip c-ok">PASSPORT READY</span>' : '<span class="chip c-warn">NO PASSPORT · CHECK ID</span>';
+    async function search(q) {
+      $('serr').textContent = ''; $('hits').innerHTML = '<p class="meta" style="color:var(--gold)">Searching…</p>';
+      const r = await sb.rpc('door_search', { p_pin: pin, p_q: q });
+      if (r.error || !r.data || r.data.result !== 'OK') { $('hits').innerHTML = ''; if (r.data && r.data.result === 'BAD_PIN') return location.reload(); return $('serr').textContent = 'Search failed. Try again.'; }
+      hits = r.data.rows || [];
+      if (!hits.length) return $('hits').innerHTML = `<p class="err">Nobody found for "${esc(q)}". Try their email, Order ID, or surname.</p>`;
+      $('hits').innerHTML = `<p class="meta" style="color:var(--gold);margin:4px 0 0">${hits.length}${hits.length >= 30 ? '+' : ''} FOUND · TAP A GUEST</p>` + hits.map((h, i) => `<button type="button" class="hit" data-i="${i}">
+        ${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
+        <span class="tx"><b>${esc(h.name || 'No name yet')}</b><small>${esc(h.ticket_type || '')}${h.order ? ' · ' + esc(h.order) : ''}${h.code ? ' · ' + esc(h.code) : ''}</small><small>${esc(h.email || '')}</small>
+        ${chip(h)}${h.group_total > 1 ? ` <span class="chip c-in">GROUP: ${h.group_in}/${h.group_total} IN</span>` : ''}</span></button>`).join('');
+      $('hits').querySelectorAll('.hit').forEach((b) => b.addEventListener('click', () => pick(hits[+b.dataset.i])));
+    }
+    function pick(h) {
+      scanning = false; current = { pick: h, code: h.code }; const card = $('card'); $('scan').classList.add('hidden'); $('res').classList.remove('hidden');
+      $('admit').classList.add('hidden'); $('verify').classList.add('hidden');
+      const person = `${h.photo ? `<img src="${esc(h.photo)}" alt="">` : ''}<div class="nm">${esc(h.name || 'No name yet')}</div><div class="meta">${esc(h.ticket_type || 'TICKET')}${h.code ? ' · ' + esc(h.code) : ''}${h.city ? ' · ' + esc(h.city) : ''}</div>
+        <div class="meta-box">${esc(h.email || '')}${h.phone ? '<br>' + esc(h.phone) : ''}${h.order ? '<br>ORDER ' + esc(h.order) : ''}${h.buyer_name && h.buyer_name !== h.name ? '<br>BOUGHT BY ' + esc(h.buyer_name) : ''}${h.group_total > 1 ? `<br>GROUP ON THIS EMAIL: ${h.group_in} OF ${h.group_total} CHECKED IN` : ''}</div>`;
+      if (h.status === 'void') { card.className = 'result r-bad'; card.innerHTML = `<h2>TICKET VOID</h2>${person}<p class="meta" style="margin-top:10px">Refunded or cancelled. Do not admit.</p>`; return buzz([300, 100, 300]); }
+      if (h.checked_in_at) { card.className = 'result r-warn'; card.innerHTML = `<h2>ALREADY IN</h2>${person}<p class="meta" style="margin-top:10px;font-size:20px">CHECKED IN ${fullTime(h.checked_in_at)}${byWho(h.checked_in_by)}<br>DO NOT ADMIT AGAIN</p>`; return buzz([200, 80, 200]); }
+      const note = h.kind === 'rsvp' ? 'RSVP guest without a passport yet. Check their ID matches this name, then admit.'
+        : h.verified === false ? "Passport made without a matched ticket. Check their ticket confirmation (tix.africa email or Paystack receipt), face and ID, then admit."
+        : !h.claimed ? 'Ticket has no passport yet. Check their ID matches the buyer name (or their confirmation), then admit.' : 'Check the face matches, then admit.';
+      card.className = h.verified === false || !h.claimed ? 'result r-warn' : 'result r-ok';
+      card.innerHTML = `<h2>${h.verified === false ? 'VERIFY TICKET' : h.claimed ? 'VALID ✓' : 'CHECK ID'}</h2>${person}<p class="meta" style="margin-top:10px">${note}</p>`;
+      $('admit').classList.remove('hidden'); buzz(60);
+    }
+    $('check').addEventListener('click', () => {
+      const c = $('code').value.trim(); if (!c) return;
+      const raw = c.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (/^TN26[A-Z0-9]{6}$/.test(raw)) return check(c); // passport entry code
+      search(c);
+    });
     $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('check').click(); });
     $('go').addEventListener('click', () => { pin = $('pin').value.trim(); start(); });
     $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('go').click(); });

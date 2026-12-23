@@ -282,9 +282,17 @@
         <td>${esc(t.ticket_ref)}</td><td>${esc(t.order_ref || '')}</td><td>${esc(t.email)}${(by[String(t.email || '').toLowerCase()] || {}).n > 1 ? `<br><small class="muted">${by[String(t.email).toLowerCase()].n} tix · ${by[String(t.email).toLowerCase()].inn} in</small>` : ''}</td><td>${esc(t.ticket_type || '')}</td>
         <td><b>${esc(t.holder_name || '')}</b>${t.is_buyer ? ' <span class="tag t-member">BUYER</span>' : ''}</td><td>${esc(t.entry_code || '')}</td>
         <td>${t.verified === false && !t.checked_in_at ? '<span class="tag" style="background:#c27a00;color:#fff">VERIFY AT DOOR</span>' : t.status === 'void' ? '<span class="tag t-other">VOID</span>' : t.checked_in_at ? `<span class="tag t-member">IN ${when(t.checked_in_at)}</span>` : t.claimed_at ? '<span class="tag t-new">PASSPORT READY</span>' : '<span class="muted">no passport</span>'}</td>
-        <td>${t.claimed_at ? `<button class="btn-sm treset" data-id="${esc(t.id)}" type="button">RESET</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No tickets match.</td></tr>';
+        <td>${!t.checked_in_at && t.status !== 'void' ? `<button class="btn-sm tin" data-id="${esc(t.id)}" type="button" style="background:#12a150;color:#fff;border-color:#12a150">CHECK IN</button> ` : ''}${t.claimed_at ? `<button class="btn-sm treset" data-id="${esc(t.id)}" type="button">RESET</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No tickets match.</td></tr>';
     }
     $('tq').addEventListener('input', renderTickets);
+    $('trows').addEventListener('click', async (e) => {
+      const b = e.target.closest('.tin'); if (!b) return;
+      const t = tix.find((x) => x.id === b.dataset.id); if (!t) return;
+      if (!confirm(`Check in ${t.holder_name || t.buyer_name || t.email}${t.verified === false ? ' (ticket NOT matched: confirm you checked their receipt)' : ''}?`)) return;
+      b.disabled = true; const r = await sb.rpc('door_admit_id', { p_pin: '', p_kind: 'ticket', p_id: t.id });
+      if (r.error || !r.data || !['CHECKED_IN', 'ALREADY'].includes(r.data.result)) { b.disabled = false; return alert('Could not check in: ' + ((r.data && r.data.result) || (r.error && r.error.message) || 'error')); }
+      t.checked_in_at = r.data.checked_in_at || new Date().toISOString(); renderTickets();
+    });
     $('tix-mail').addEventListener('click', async () => {
       const res = $('tix-mail-res'); res.style.color = '#d80911';
       if (tix.length && !('passport_emailed_at' in tix[0])) return res.textContent = 'Run the 23 Dec SQL first.';
