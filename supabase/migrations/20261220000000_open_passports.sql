@@ -12,7 +12,7 @@ begin
   if coalesce(p_photo_url, '') !~ '^https://qnzszxukvugigprimlwi\.supabase\.co/storage/v1/object/public/passports/' then
     return jsonb_build_object('ok', false, 'error', 'photo'); end if;
   -- one open passport per email: return the existing one (door still checks the face and the ticket)
-  select * into t from public.ticket_holders where lower(email) = em and verified = false and status = 'valid' order by created_at limit 1;
+  select * into t from public.ticket_holders where lower(email) = em and verified = false and status = 'valid' order by imported_at limit 1;
   if t.id is null then
   loop
     code := 'TN26-' || upper(translate(substr(md5(gen_random_uuid()::text), 1, 6), '01', 'XY'));
@@ -60,7 +60,7 @@ begin
   if t.status = 'void' then return jsonb_build_object('result', 'VOID', 'code', code, 'name', t.holder_name); end if;
   first_time := t.checked_in_at is null;
   if not t.verified and first_time then
-    select * into m from public.ticket_holders where lower(email) = lower(t.email) and verified and status = 'valid' and claimed_at is null and id <> t.id order by created_at limit 1;
+    select * into m from public.ticket_holders where lower(email) = lower(t.email) and verified and status = 'valid' and claimed_at is null and id <> t.id order by imported_at limit 1;
     return jsonb_build_object('result', 'UNVERIFIED', 'code', code, 'name', t.holder_name, 'photo', t.photo_url, 'city', t.holder_city,
       'email', t.email, 'order_hint', t.order_hint,
       'match', case when m.id is not null then jsonb_build_object('order', m.order_ref, 'ticket_type', m.ticket_type, 'name', m.buyer_name) end);
@@ -83,7 +83,7 @@ begin
   select * into t from public.ticket_holders where entry_code = code for update;
   if t.id is null then return jsonb_build_object('result', 'NOT_FOUND', 'code', code); end if;
   if t.checked_in_at is not null then return public.door_check(p_pin, code, false); end if;
-  select * into m from public.ticket_holders where lower(email) = lower(t.email) and verified and status = 'valid' and claimed_at is null and id <> t.id order by created_at limit 1 for update;
+  select * into m from public.ticket_holders where lower(email) = lower(t.email) and verified and status = 'valid' and claimed_at is null and id <> t.id order by imported_at limit 1 for update;
   if m.id is not null then
     update public.ticket_holders set claimed_at = now(), holder_name = t.holder_name, photo_url = t.photo_url, entry_code = null,
       checked_in_at = now(), checked_in_by = who || ' (via ' || code || ')', updated_at = now() where id = m.id;

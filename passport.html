@@ -88,6 +88,7 @@
     .keep .acts a, .keep .acts button { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 6px 8px; border-radius: 6px; border: 2px solid var(--ink); background: var(--cream); color: var(--ink); font: 700 13px 'Oswald', sans-serif; letter-spacing: .06em; text-decoration: none; cursor: pointer; }
     .keep .acts .wa { background: #1fae4b; color: #fff; border-color: #157a35; }
     .keep .acts .full { grid-column: 1 / -1; }
+    .keep [hidden] { display: none !important; }
     .keep .mail { font-size: 13px; margin: 10px 0 0; color: #5a4a2e; }
   </style>
 </head>
@@ -96,19 +97,20 @@
   <main class="frame">
     <a href="/" aria-label="THIRSTYNALIA home"><img class="lockup" src="images/tn26-lockup.jpg" alt="THIRSTYNALIA Lagos 2026 — 9th Anniversary"></a>
     <h1>★ GET YOUR THIRSTY PASSPORT ★</h1>
-    <p class="sub">Bought a ticket? Your Thirsty Passport is your <b>entry pass</b> for THIRSTYNALIA Lagos 2026: Wed 23 Dec, La Madisson, Lekki.</p>
+    <p class="sub">Your Thirsty Passport is your <b>entry pass</b> for THIRSTYNALIA Lagos 2026: Wed 23 Dec, La Madisson, Lekki.</p>
 
     <!-- 1. Find ticket -->
     <form class="step" data-step="find" novalidate>
       <div class="saved" id="saved" hidden></div>
-      <span class="pill">TICKET HOLDERS ONLY</span>
-      <label for="f-email">Email you bought your ticket with</label>
+      <span class="pill">TICKET HOLDERS &amp; RSVP GUESTS</span>
+      <p class="lead" style="margin:10px 0 4px"><b>Get your passport, or download it again.</b> Your passport has your entry QR code for tonight.</p>
+      <label for="f-email">Email you bought your ticket or RSVP'd with</label>
       <input id="f-email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" maxlength="120" required>
-      <label for="f-ref">Order ID</label>
-      <input id="f-ref" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. TN7XK2P9QA" maxlength="60" required>
-      <p class="hint">It's on your payment confirmation and Paystack receipt (starts with TN), or in your tix.africa email if you bought there. Got a ticket from a friend? Use the link they sent you.</p>
+      <label for="f-ref">Order ID <i style="font-weight:500">or</i> your first name</label>
+      <input id="f-ref" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. TN7XK2P9QA or Ada" maxlength="60" required>
+      <p class="hint"><b>RSVP'd?</b> Use your first name as you entered it. <b>Bought a ticket?</b> Your Order ID is on your Paystack receipt (starts with TN) or tix.africa email, or just use your first name. Got a ticket from a friend? Use the link they sent you.</p>
       <p class="err" role="alert"></p>
-      <button class="btn" type="submit">FIND MY TICKET</button>
+      <button class="btn" type="submit">GET MY PASSPORT</button>
       <button type="button" class="link" id="go-open" style="font-size:15px">Can't find your Order ID, or ticket not found? <u>Create your passport anyway</u></button>
       <a class="link" href="/tickets">No ticket yet? Get tickets</a>
     </form>
@@ -138,6 +140,7 @@
     <!-- 2. Pick a ticket (orders with several tickets) -->
     <div class="step" data-step="pick" hidden>
       <span class="pill" id="pick-title">YOUR TICKETS</span>
+      <p class="lead" id="pick-sum" style="margin:4px 0 10px;font-weight:700"></p>
       <p class="lead" style="margin-top:0">Each ticket gets its own passport with the guest's own name and photo. Pick one:</p>
       <div id="pick-list"></div>
       <p class="lead" id="pick-hint" hidden>Bought for friends? Tap <b>SEND TO FRIEND</b> on a ticket to send them their own private link by WhatsApp or SMS. They add their name and photo and get their own passport.</p>
@@ -213,6 +216,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="passport-render.js?v=20261220_verify"></script>
-  <script src="ticket-passport.js?v=20261223_keep"></script>
+  <script src="ticket-passport.js?v=20261223_find3"></script>
 </body>
 </html>

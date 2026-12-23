@@ -83,7 +83,7 @@
           <label class="btn-sm" for="tix-file" style="margin:0;display:inline-block;cursor:pointer;font:700 15px Oswald,sans-serif;letter-spacing:.1em">UPLOAD TIX.AFRICA CSV</label>
           <input id="tix-file" type="file" accept=".csv,text/csv" hidden>
           <button class="btn-sm" id="tix-pin" type="button">SET DOOR PIN</button>
-          <button class="btn-sm" id="tix-mail" type="button" title="Emails every passport holder who hasn't had their passport email yet">EMAIL PASSPORTS</button><span class="rs" id="tix-mail-res"></span>
+          <button class="btn-sm" id="tix-mail" hidden type="button" title="Emails every passport holder who hasn't had their passport email yet">EMAIL PASSPORTS</button><span class="rs" id="tix-mail-res"></span>
           <a class="btn-sm" href="/door" target="_blank" style="text-decoration:none">OPEN DOOR SCANNER</a>
           <a class="btn-sm" href="/passport" target="_blank" style="text-decoration:none">PASSPORT PAGE</a>
           <button class="btn-sm" id="sale-alerts" type="button">🔔 ENABLE SALE ALERTS</button>
@@ -110,6 +110,7 @@
         </details>
         <div id="tix-preview" class="hidden" style="background:#fffaf2;border:2.5px solid var(--ink);border-radius:6px;padding:12px;margin-bottom:12px"></div>
         <div class="tools"><input id="tq" type="search" placeholder="Search ticket holders: name, email, order, code…"></div>
+        <div id="tsum" style="margin:6px 0 10px;line-height:1.7"></div>
         <div class="tablewrap" style="max-height:420px;overflow:auto">
           <table>
             <thead><tr><th></th><th>TICKET</th><th>ORDER</th><th>BUYER EMAIL</th><th>TYPE</th><th>PASSPORT HOLDER</th><th>ENTRY CODE</th><th>STATUS</th><th></th></tr></thead>
@@ -273,9 +274,12 @@
       const q = $('tq').value.trim().toLowerCase();
       const rows = tix.filter((t) => !q || [t.ticket_ref, t.order_ref, t.email, t.buyer_name, t.holder_name, t.entry_code, t.phone].some((v) => String(v || '').toLowerCase().includes(q)));
       if (!tix.length) return;
+      const by = {}; tix.forEach((t) => { if (t.status === 'void') return; const e = String(t.email || '').toLowerCase(); const b = by[e] || (by[e] = { n: 0, made: 0, inn: 0 }); b.n++; if (t.claimed_at) b.made++; if (t.checked_in_at) b.inn++; });
+      const em = [...new Set(rows.map((t) => String(t.email || '').toLowerCase()))];
+      $('tsum').innerHTML = q && em.length && em.length <= 6 ? em.map((e) => { const b = by[e] || { n: 0, made: 0, inn: 0 }; return `<div><b>${esc(e)}</b>: ${b.n} ticket${b.n === 1 ? '' : 's'} · ${b.made} passport${b.made === 1 ? '' : 's'} · <b>${b.inn} checked in</b> · ${b.n - b.inn} not in yet</div>`; }).join('') : '';
       $('trows').innerHTML = rows.slice(0, 1500).map((t) => `<tr>
         <td>${t.photo_url ? `<img class="ph" src="${esc(t.photo_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}</td>
-        <td>${esc(t.ticket_ref)}</td><td>${esc(t.order_ref || '')}</td><td>${esc(t.email)}</td><td>${esc(t.ticket_type || '')}</td>
+        <td>${esc(t.ticket_ref)}</td><td>${esc(t.order_ref || '')}</td><td>${esc(t.email)}${(by[String(t.email || '').toLowerCase()] || {}).n > 1 ? `<br><small class="muted">${by[String(t.email).toLowerCase()].n} tix · ${by[String(t.email).toLowerCase()].inn} in</small>` : ''}</td><td>${esc(t.ticket_type || '')}</td>
         <td><b>${esc(t.holder_name || '')}</b>${t.is_buyer ? ' <span class="tag t-member">BUYER</span>' : ''}</td><td>${esc(t.entry_code || '')}</td>
         <td>${t.verified === false && !t.checked_in_at ? '<span class="tag" style="background:#c27a00;color:#fff">VERIFY AT DOOR</span>' : t.status === 'void' ? '<span class="tag t-other">VOID</span>' : t.checked_in_at ? `<span class="tag t-member">IN ${when(t.checked_in_at)}</span>` : t.claimed_at ? '<span class="tag t-new">PASSPORT READY</span>' : '<span class="muted">no passport</span>'}</td>
         <td>${t.claimed_at ? `<button class="btn-sm treset" data-id="${esc(t.id)}" type="button">RESET</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No tickets match.</td></tr>';
