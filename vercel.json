@@ -98,6 +98,9 @@
     },
     "api/passport-email.js": {
       "maxDuration": 20
+    },
+    "api/paystack-report.js": {
+      "maxDuration": 30
     }
   }
 }
